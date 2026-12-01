@@ -2,7 +2,7 @@
 
 Binding rules for anyone writing code in this repository.
 
-This repository is documentation only. Jimmy has not said go on building. Do not scaffold an app, do not run `create-expo-app`, and do not add dependencies until he does. Product rules that code must keep are in [docs/house-rules.md](docs/house-rules.md). Locked terms are in [docs/vocabulary.md](docs/vocabulary.md). Calls reserved to Jimmy are in [docs/decisions-for-jimmy.md](docs/decisions-for-jimmy.md).
+The P0 skeleton lives in this repository. There was no earlier app to bring over. Ducktin starts from scratch here. Product rules that code must keep are in [docs/house-rules.md](docs/house-rules.md). Locked terms are in [docs/vocabulary.md](docs/vocabulary.md). Calls reserved to Jimmy are in [docs/decisions-for-jimmy.md](docs/decisions-for-jimmy.md). Do not add product features, a backend, analytics, or AI calls unless Jimmy says go. Do not publish or submit to Apple without his review.
 
 ## Expo
 
@@ -33,7 +33,7 @@ Before declaring any task done, run `npx expo lint` and `npx tsc --noEmit`. A ta
 
 ## v1 P0 skeleton
 
-The v1 P0 skeleton lives in a separate private repo and has not yet been brought into this one. It is Expo SDK 58, with a SQLite schema, onboarding, tabs, and design tokens in `src/theme/tokens.ts`.
+The skeleton in this repository is the start of the app: Expo Router, tab placeholders, an empty local SQLite module, and design tokens in `src/theme/tokens.ts`. There is no onboarding and no database schema yet.
 
 | Token | Value |
 | --- | --- |

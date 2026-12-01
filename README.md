@@ -25,7 +25,31 @@ Ducktin is not a CRM. It does not use sales or pipeline language.
 
 ## Status
 
-This repository is documentation only. Jimmy has not said go on building. The [roadmap](docs/roadmap.md) is a draft until he does.
+The P0 skeleton is in this repository for Jimmy's review. It is not published and not submitted to Apple. The [roadmap](docs/roadmap.md) is still a draft. Do not build product features from it until Jimmy says go.
+
+The iOS bundle identifier `com.jimmy.ducktin` is a placeholder. Jimmy has not confirmed it. The Android package uses the same unconfirmed id so Continuous Native Generation does not invent a second one.
+
+No logo file was in the repository. `assets/images/icon.png` is a generated placeholder, marked PLACEHOLDER, until Jimmy supplies the duck artwork.
+
+## Skeleton
+
+- Tabs, in locked vocabulary only: Flocktin, Quests, Debrief, Ducktin. Each screen is a placeholder.
+- Design tokens in `src/theme/tokens.ts`. Fonts are Anton, Archivo Bold, and Inter.
+- Local SQLite via `expo-sqlite`. `src/db/database.ts` opens `ducktin.db` on iOS and Android and creates no tables. The web bundle does not open a database.
+- No backend, no analytics, and no AI calls.
+
+## Run
+
+Use Node.js 22.13 or newer.
+
+```sh
+npm install
+npx expo start
+```
+
+Open the project in Expo Go for SDK 58, or run `npm run ios` on a Mac. `ios/` and `android/` are not committed. Continuous Native Generation creates them at prebuild time.
+
+This skeleton's native modules (`expo-sqlite`, `expo-font`, `expo-system-ui`) are included in Expo Go. A library Expo Go does not include needs a development build. Do not run an EAS build or submit to Apple from this branch.
 
 ## Docs
 
