@@ -38,18 +38,18 @@ function TabLabel({ href, label }: { href: string; label: string }) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.base,
+    backgroundColor: colors.background,
   },
   slot: {
     flex: 1,
-    backgroundColor: colors.base,
+    backgroundColor: colors.background,
   },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: colors.base,
+    borderTopColor: colors.yellowDeep,
     paddingVertical: 10,
     paddingHorizontal: 4,
   },
@@ -60,13 +60,18 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   label: {
-    color: '#F4F6FB',
+    color: colors.textSecondary,
     fontFamily: fonts.inter,
     fontSize: 13,
     textAlign: 'center',
+    overflow: 'hidden',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   labelFocused: {
-    color: colors.gold,
+    color: colors.text,
+    backgroundColor: colors.yellow,
     fontFamily: fonts.archivoBold,
   },
 });

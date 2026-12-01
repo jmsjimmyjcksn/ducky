@@ -6,19 +6,19 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ducktin",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0B1020",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
     "ios": {
       "bundleIdentifier": "com.jimmy.ducktin",
-      "userInterfaceStyle": "dark",
-      "backgroundColor": "#0B1020"
+      "userInterfaceStyle": "light",
+      "backgroundColor": "#FFFFFF"
     },
     "android": {
       "package": "com.jimmy.ducktin",
-      "userInterfaceStyle": "dark",
-      "backgroundColor": "#0B1020",
+      "userInterfaceStyle": "light",
+      "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
-        "backgroundColor": "#0B1020",
+        "backgroundColor": "#387FF5",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -27,7 +27,7 @@
     "web": {
       "output": "static",
       "favicon": "./assets/images/favicon.png",
-      "backgroundColor": "#0B1020"
+      "backgroundColor": "#FFFFFF"
     },
     "plugins": [
       "expo-router",
@@ -35,7 +35,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#0B1020",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }

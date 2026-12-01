@@ -29,12 +29,12 @@ The P0 skeleton is in this repository for Jimmy's review. It is not published an
 
 The iOS bundle identifier `com.jimmy.ducktin` is a placeholder. Jimmy has not confirmed it. The Android package uses the same unconfirmed id so Continuous Native Generation does not invent a second one.
 
-No logo file was in the repository. `assets/images/icon.png` is a generated placeholder, marked PLACEHOLDER, until Jimmy supplies the duck artwork.
+On 2026-12-01 Jimmy replaced the navy and gold look with a white and yellow palette taken from the logo. The logo is `assets/images/ducktin-logo.jpg`. The app icon and splash are generated from it. Screen background and splash are white. Tokens are in `src/theme/tokens.ts` and [house rules](docs/house-rules.md).
 
 ## Skeleton
 
 - Tabs, in locked vocabulary only: Flocktin, Quests, Debrief, Ducktin. Each screen is a placeholder.
-- Design tokens in `src/theme/tokens.ts`. Fonts are Anton, Archivo Bold, and Inter.
+- Design tokens in `src/theme/tokens.ts`: white, warm off-white, duck yellow, deeper yellow, beak orange, near-black text, secondary text, logo blue, and soft amber for Drifting. Fonts are Anton, Archivo Bold, and Inter. Text on yellow is near-black.
 - Local SQLite via `expo-sqlite`. `src/db/database.ts` opens `ducktin.db` on iOS and Android and creates no tables. The web bundle does not open a database.
 - No backend, no analytics, and no AI calls.
 

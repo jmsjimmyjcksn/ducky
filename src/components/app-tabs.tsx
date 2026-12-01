@@ -1,23 +1,18 @@
 import { NativeTabs } from 'expo-router/native-tabs';
-import { Platform } from 'react-native';
 
 import { colors } from '@/theme/tokens';
 
-const contentStyle = { backgroundColor: colors.base };
-
-// Android draws a gold indicator behind the selected label, so that label is dark.
-// iOS uses the system tab bar, so the selected label stays gold.
-const selectedLabelColor = Platform.OS === 'ios' ? colors.gold : colors.base;
+const contentStyle = { backgroundColor: colors.background };
 
 export default function AppTabs() {
   return (
     <NativeTabs
-      backgroundColor={colors.base}
-      indicatorColor={colors.gold}
-      tintColor={colors.gold}
+      backgroundColor={colors.background}
+      indicatorColor={colors.yellow}
+      tintColor={colors.text}
       labelStyle={{
-        default: { color: '#F4F6FB' },
-        selected: { color: selectedLabelColor },
+        default: { color: colors.textSecondary },
+        selected: { color: colors.text },
       }}>
       <NativeTabs.Trigger name="index" contentStyle={contentStyle}>
         <NativeTabs.Trigger.Label>Flocktin</NativeTabs.Trigger.Label>
