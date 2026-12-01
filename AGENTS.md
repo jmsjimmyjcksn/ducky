@@ -1,0 +1,50 @@
+# AGENTS.md
+
+Binding rules for anyone writing code in this repository.
+
+This repository is documentation only. Jimmy has not said go on building. Do not scaffold an app, do not run `create-expo-app`, and do not add dependencies until he does. Product rules that code must keep are in [docs/house-rules.md](docs/house-rules.md). Locked terms are in [docs/vocabulary.md](docs/vocabulary.md). Calls reserved to Jimmy are in [docs/decisions-for-jimmy.md](docs/decisions-for-jimmy.md).
+
+## Expo
+
+Expo changes every SDK release. Never trust memory for Expo APIs.
+
+1. Check the `expo` version in `package.json`.
+2. Read the versioned docs at `https://docs.expo.dev/versions/v<major>.0.0/`.
+3. Use `https://docs.expo.dev/llms.txt` as the index.
+
+Install packages only with `npx expo install <package>`.
+
+## App shape
+
+- Navigation is Expo Router only. Routes live in `src/app/`.
+- No `ios/` or `android/` directories. The project uses Continuous Native Generation. Configure the native projects in `app.json` and config plugins.
+- Libraries with native code need a development build, not Expo Go.
+- Builds and submission go through EAS: `npx eas-cli@latest`.
+
+## Data and privacy
+
+Local-first SQLite via `expo-sqlite`. No backend. No analytics SDKs.
+
+## Done means verified
+
+Never fabricate progress. Report only verified states.
+
+Before declaring any task done, run `npx expo lint` and `npx tsc --noEmit`. A task is done only when lint and typecheck pass and the behavior is demonstrated.
+
+## v1 P0 skeleton
+
+The v1 P0 skeleton lives in a separate private repo and has not yet been brought into this one. It is Expo SDK 58, with a SQLite schema, onboarding, tabs, and design tokens in `src/theme/tokens.ts`.
+
+| Token | Value |
+| --- | --- |
+| base | `#0B1020` |
+| surface | `#131A2E` |
+| gold | `#F5B93F` |
+| cyan | `#2DD4EE` |
+| pink | `#F0567A` |
+| purple | `#9B6BF3` |
+| lime | `#9BD147` |
+| teal | `#2FBFA5` |
+| soft amber | `#E8A13A` |
+
+Fonts: Anton, Archivo Bold, Inter.
