@@ -1,15 +1,16 @@
 import { Anton_400Regular } from '@expo-google-fonts/anton/400Regular';
 import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { DefaultTheme, ThemeProvider, type Theme } from 'expo-router';
 import { useFonts } from 'expo-font';
+import { DefaultTheme, Stack, ThemeProvider, usePathname, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
+import { useColorScheme } from 'react-native';
 
-import AppTabs from '@/components/app-tabs';
-import { openDatabase } from '@/db/database';
+import { DataProvider } from '@/data/provider';
+import { PaletteRoot } from '@/theme/palette';
 import { colors, fonts } from '@/theme/tokens';
 
 const theme: Theme = {
@@ -28,16 +29,19 @@ const theme: Theme = {
 SplashScreen.preventAutoHideAsync();
 void SystemUI.setBackgroundColorAsync(colors.background);
 
+function Bar() {
+  const path = usePathname();
+  const scheme = useColorScheme();
+  const darkHome = scheme === 'dark' && path.includes('pond');
+  return <StatusBar style={darkHome ? 'light' : 'dark'} />;
+}
+
 export default function RootLayout() {
   const [loaded, error] = useFonts({
     [fonts.anton]: Anton_400Regular,
     [fonts.archivoBold]: Archivo_700Bold,
     [fonts.inter]: Inter_400Regular,
   });
-
-  useEffect(() => {
-    openDatabase();
-  }, []);
 
   useEffect(() => {
     if (loaded || error) {
@@ -50,9 +54,13 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={theme}>
-      <StatusBar style="dark" />
-      <AppTabs />
-    </ThemeProvider>
+    <PaletteRoot>
+      <ThemeProvider value={theme}>
+        <DataProvider>
+          <Bar />
+          <Stack screenOptions={{ headerShown: false }} />
+        </DataProvider>
+      </ThemeProvider>
+    </PaletteRoot>
   );
 }

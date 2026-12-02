@@ -2,7 +2,7 @@
 
 Ducktin (formerly NPCs) is an iOS app, built with Expo, React Native, and TypeScript, that turns real-life connections into a game of collecting what you remember. Jimmy Jackson owns it.
 
-The user is the Head Duck. The whole set of saved people is their Flocktin. Each person is a duckytin with a collectible card. The companion Ducktin — a yellow cartoon duck, rules-based and on-device, with no chat AI — guides the user from information captured in debriefs.
+The user is the Head Duck. The whole set of saved people is their Flocktin. Each person is a duckytin. The companion is Ducky, a yellow cartoon duck, rules-based and on device.
 
 ## Promise
 
@@ -10,12 +10,11 @@ Save a person in under 30 seconds, talk for 30 seconds after you see them, and D
 
 ## Core loop
 
-1. Add a person fast, from contacts, a photo, or a business-card scan.
-2. After seeing them, a voice Debrief of about 30 seconds.
-3. AI extracts confirmable Feathers (lore chips) plus one draft Quest.
-4. The user confirms. Nothing saves without confirmation.
-5. Quests keep the connection alive.
-6. Breadcrumb XP and Nest rise.
+1. Add a person fast.
+2. After seeing them, a voice Debrief of any length, or a typed note.
+3. A local extractor drafts Memories and one Quest. Nothing saves without confirmation.
+4. Quack & Save adds 50 Feathers.
+5. Quests keep the connection alive. Golden Hearts mark affinity.
 
 ## Audience
 
@@ -25,18 +24,22 @@ Ducktin is not a CRM. It does not use sales or pipeline language.
 
 ## Status
 
-The P0 skeleton is in this repository for Jimmy's review. It is not published and not submitted to Apple. The [roadmap](docs/roadmap.md) is still a draft. Do not build product features from it until Jimmy says go.
+Jimmy said to start coding from the v6.1 design on 2026-12-02. This build is for review. It is not published and not submitted to Apple. Widgets, leagues, dark mode beyond Pond, real RevenueCat, and a real AI provider are not in this build.
 
 The iOS bundle identifier `com.jimmy.ducktin` is a placeholder. Jimmy has not confirmed it. The Android package uses the same unconfirmed id so Continuous Native Generation does not invent a second one.
 
 On 2026-12-01 Jimmy replaced the navy and gold look with a white and yellow palette taken from the logo. The logo is `assets/images/ducktin-logo.jpg`. The app icon and splash are generated from it. Screen background and splash are white. Tokens are in `src/theme/tokens.ts` and [house rules](docs/house-rules.md).
 
-## Skeleton
+## App
 
-- Tabs, in locked vocabulary only: Flocktin, Quests, Debrief, Ducktin. Each screen is a placeholder.
-- Design tokens in `src/theme/tokens.ts`: white, warm off-white, duck yellow, deeper yellow, beak orange, near-black text, secondary text, logo blue, and soft amber for Drifting. Fonts are Anton, Archivo Bold, and Inter. Text on yellow is near-black.
-- Local SQLite via `expo-sqlite`. `src/db/database.ts` opens `ducktin.db` on iOS and Android and creates no tables. The web bundle does not open a database.
-- No backend, no analytics, and no AI calls.
+The v6.1 shell is in this repository for review. It is not published.
+
+- First run: egg, hatch, name, one chip, first quest, then the daily-peep ask.
+- Tabs: Pond, Quests, Talk, Ducky.
+- Local SQLite stores duckytins, memories, quests, feathers, hearts, and streak. `npm test` checks the Feather, level, heart, streak, and spot maths.
+- Five free spots. Spot packs and the monthly plan are mocked behind an entitlement interface. No real purchases. The free trial flag is off.
+- Voice Debrief has an unlimited count-up timer, a typed fallback, and Quack & Save for +50 Feathers. Speech recognition and AI extraction are interfaces with local stand-ins.
+- Design tokens in `src/theme/tokens.ts`. Copy lives in `src/content/strings.ts`. Ducky is only the transparent logo.
 
 ## Run
 
@@ -44,12 +47,14 @@ Use Node.js 22.13 or newer.
 
 ```sh
 npm install
+npm test
 npx expo start
 ```
 
-Open the project in Expo Go for SDK 58, or run `npm run ios` on a Mac. `ios/` and `android/` are not committed. Continuous Native Generation creates them at prebuild time.
+Open the project in Expo Go for SDK 58, or run `npm run ios` on a Mac. `ios/` and `android/` are not committed.
 
-This skeleton's native modules (`expo-sqlite`, `expo-font`, `expo-system-ui`) are included in Expo Go. A library Expo Go does not include needs a development build. Do not run an EAS build or submit to Apple from this branch.
+Do not run an EAS build or submit to Apple from this branch. The bundle identifier `com.jimmy.ducktin` is still unconfirmed.
+
 
 ## Docs
 
