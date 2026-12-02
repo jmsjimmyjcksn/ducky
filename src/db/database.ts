@@ -1,15 +1,14 @@
 import * as SQLite from 'expo-sqlite';
 
-/** On-device database file. This skeleton creates no tables. */
+/** On-device database file. */
 export const DATABASE_NAME = 'ducktin.db';
 
-let database: SQLite.SQLiteDatabase | null = null;
+let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 
-/** Opens the local SQLite database. */
-export function openDatabase(): SQLite.SQLiteDatabase | null {
-  if (!database) {
-    database = SQLite.openDatabaseSync(DATABASE_NAME);
+/** Opens the local database. Async so the web worker can finish loading. */
+export function openDatabaseAsync(): Promise<SQLite.SQLiteDatabase> {
+  if (!opening) {
+    opening = SQLite.openDatabaseAsync(DATABASE_NAME);
   }
-
-  return database;
+  return opening;
 }
