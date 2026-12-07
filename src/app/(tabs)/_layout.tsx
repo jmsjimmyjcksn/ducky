@@ -9,71 +9,88 @@ import { useData } from '@/data/provider';
 import { usePalette } from '@/theme/palette';
 import { colors } from '@/theme/tokens';
 
-const tabs = [
-  { href: '/(tabs)/pond' as const, label: strings.pond, icon: 'drop' as const, match: '/pond' },
-  { href: '/(tabs)/quests' as const, label: strings.questsTab, icon: 'flag' as const, match: '/quests' },
-  { href: '/(tabs)/talk' as const, label: strings.talkTab, icon: 'mic' as const, match: '/talk' },
-  { href: '/(tabs)/ducky' as const, label: strings.duckyTab, icon: 'face.smiling' as const, match: '/ducky' },
+type TabItem = {
+  href: '/(tabs)/pond' | '/(tabs)/quests' | '/(tabs)/talk' | '/(tabs)/ducky';
+  label: string;
+  icon: 'drop' | 'flag' | 'mic' | 'face.smiling';
+  match: string;
+};
+
+const leftTabs: TabItem[] = [
+  { href: '/(tabs)/pond', label: strings.pond, icon: 'drop', match: '/pond' },
+  { href: '/(tabs)/quests', label: strings.questsTab, icon: 'flag', match: '/quests' },
 ];
+
+const talkTab: TabItem = { href: '/(tabs)/talk', label: strings.talkTab, icon: 'mic', match: '/talk' };
+
+const rightTabs: TabItem[] = [{ href: '/(tabs)/ducky', label: strings.duckyTab, icon: 'face.smiling', match: '/ducky' }];
 
 function TabBar() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
   const palette = usePalette();
   const { snapshot } = useData();
+  const open = (href: TabItem['href'], talk: boolean) => {
+    if (talk && !snapshot.profile.micAsked) {
+      router.push('/mic');
+      return;
+    }
+    router.replace(href);
+  };
+  const item = (tab: TabItem, talk = false) => {
+    const selected = path.includes(tab.match);
+    return (
+      <Pressable
+        key={tab.href}
+        accessibilityRole="button"
+        accessibilityLabel={tab.label}
+        accessibilityState={{ selected }}
+        onPress={() => open(tab.href, talk)}
+        style={{ minWidth: talk ? 72 : 64, minHeight: 44, alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}>
+        <View
+          style={
+            talk
+              ? {
+                  width: 56,
+                  height: 56,
+                  borderRadius: 28,
+                  marginTop: -22,
+                  backgroundColor: colors.yellow,
+                  borderWidth: 2.5,
+                  borderColor: colors.text,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }
+              : undefined
+          }>
+          <SymbolView name={tab.icon} size={talk ? 26 : 22} tintColor={talk ? colors.text : palette.text} />
+        </View>
+        <AppText size={11} weight="label" color={selected ? palette.text : palette.textSecondary}>
+          {tab.label}
+        </AppText>
+      </Pressable>
+    );
+  };
   return (
     <View
       style={{
-        flexDirection: 'row',
-        alignItems: 'flex-end',
-        justifyContent: 'space-around',
         backgroundColor: palette.surface,
         borderTopWidth: 1,
         borderTopColor: palette.yellowDeep,
-        paddingTop: 8,
+        paddingTop: 28,
         paddingBottom: Math.max(insets.bottom, 10),
-        paddingHorizontal: 8,
+        paddingLeft: Math.max(insets.left, 8),
+        paddingRight: Math.max(insets.right, 8),
       }}>
-      {tabs.map((tab) => {
-        const selected = path.includes(tab.match);
-        const talk = tab.match === '/talk';
-        return (
-          <Pressable
-            key={tab.href}
-            accessibilityRole="button"
-            accessibilityState={{ selected }}
-            onPress={() => {
-              if (talk && !snapshot.profile.micAsked) {
-                router.push('/mic');
-                return;
-              }
-              router.replace(tab.href);
-            }}
-            style={{ minWidth: 64, minHeight: 44, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-            <View
-              style={
-                talk
-                  ? {
-                      width: 56,
-                      height: 56,
-                      borderRadius: 28,
-                      marginTop: -28,
-                      backgroundColor: colors.yellow,
-                      borderWidth: 2.5,
-                      borderColor: colors.text,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }
-                  : undefined
-              }>
-              <SymbolView name={tab.icon} size={talk ? 26 : 22} tintColor={talk ? colors.text : palette.text} />
-            </View>
-            <AppText size={11} weight="label" color={selected ? palette.text : palette.textSecondary}>
-              {tab.label}
-            </AppText>
-          </Pressable>
-        );
-      })}
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+        <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' }}>
+          {leftTabs.map((tab) => item(tab))}
+        </View>
+        <View style={{ width: 84, alignItems: 'center' }}>{item(talkTab, true)}</View>
+        <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' }}>
+          {rightTabs.map((tab) => item(tab))}
+        </View>
+      </View>
     </View>
   );
 }
