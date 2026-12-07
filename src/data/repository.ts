@@ -2,6 +2,8 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { buildBackup, serializeBackup, type BackupFile } from '@/data/backup';
 import { dedupeQuests, mergeLore, type LoreFact, type QuestIdea } from '@/debrief/capture';
+import { funConfig } from '@/fun/config';
+import { boostedAmount, chestReady, CHEST_FEATHERS, magnetActive, magnetUntil, noteQuestToday } from '@/fun/rules';
 import type {
   DebriefDraft,
   Duckytin,
@@ -142,6 +144,15 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       duckytin_id TEXT NOT NULL,
       text TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS fun (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      boost_until TEXT,
+      boost_kind TEXT,
+      quests_today INTEGER NOT NULL DEFAULT 0,
+      quests_day TEXT,
+      chest_day TEXT
+    );
+    INSERT OR IGNORE INTO fun (id) VALUES (1);
   `);
   await ensureColumn(db, 'profile', 'lore_ask_day', 'ALTER TABLE profile ADD COLUMN lore_ask_day TEXT');
   await ensureColumn(db, 'memories', 'source', "ALTER TABLE memories ADD COLUMN source TEXT NOT NULL DEFAULT 'note'");
@@ -341,11 +352,14 @@ export class Repository {
         person.id,
       );
     }
-    const profile = await this.getProfile();
-    const award = await this.saveFeathers(awardFeathers(profile.feathers, quest.feathers));
+    const award = await this.awardBase(quest.feathers);
     await this.touchStreak();
     await this.db.runAsync('UPDATE profile SET ring_progress = MIN(5, ring_progress + 1) WHERE id = 1');
-    return award;
+    const today = dayKey(new Date());
+    const fun = await this.getFun();
+    const next = noteQuestToday(fun.questsToday, fun.questsDay, today);
+    await this.db.runAsync('UPDATE fun SET quests_today = ?, quests_day = ? WHERE id = 1', next.done, next.day);
+    return { ...award, chestReady: chestReady(next.done, fun.chestDay, today) };
   }
 
   async snoozeQuest(id: string) {
@@ -359,8 +373,7 @@ export class Repository {
   async ping(personId: string) {
     await this.noteContact(personId);
     await this.touchStreak();
-    const profile = await this.getProfile();
-    return await this.saveFeathers(awardFeathers(profile.feathers, featherAwards.ping));
+    return await this.awardBase(featherAwards.ping);
   }
 
   async completeSpark() {
@@ -372,7 +385,9 @@ export class Repository {
     await this.db.runAsync('UPDATE profile SET spark_day = ? WHERE id = 1', today);
     await this.touchStreak();
     const updated = await this.getProfile();
-    return await this.saveFeathers(awardFeathers(updated.feathers, featherAwards.spark));
+    const award = await this.saveFeathers(awardFeathers(updated.feathers, await this.boostAmount(featherAwards.spark)));
+    await this.startBoost('spark');
+    return award;
   }
 
   async setDraft(draft: DebriefDraft) {
@@ -499,8 +514,55 @@ export class Repository {
     await this.touchStreak();
     const latest = await this.getProfile();
     const award = await this.saveFeathers(awardFeathers(latest.feathers, featherAwards.debrief));
+    await this.startBoost('magnet');
     await this.clearDraft();
     return { ...award, personId, followUps: draft.followUps ?? [] };
+  }
+
+  async getFun() {
+    const row = await this.db.getFirstAsync<{
+      boost_until: string | null;
+      boost_kind: string | null;
+      quests_today: number;
+      quests_day: string | null;
+      chest_day: string | null;
+    }>('SELECT boost_until, boost_kind, quests_today, quests_day, chest_day FROM fun WHERE id = 1');
+    return {
+      boostUntil: row?.boost_until ?? null,
+      boostKind: row?.boost_kind ?? null,
+      questsToday: row?.quests_today ?? 0,
+      questsDay: row?.quests_day ?? null,
+      chestDay: row?.chest_day ?? null,
+    };
+  }
+
+  private async boostAmount(base: number) {
+    const fun = await this.getFun();
+    const active = fun.boostKind === funConfig.boost && magnetActive(fun.boostUntil, Date.now());
+    return boostedAmount(base, active);
+  }
+
+  private async awardBase(base: number) {
+    const profile = await this.getProfile();
+    return this.saveFeathers(awardFeathers(profile.feathers, await this.boostAmount(base)));
+  }
+
+  private async startBoost(kind: 'magnet' | 'spark') {
+    if (funConfig.boost !== kind) {
+      return;
+    }
+    await this.db.runAsync('UPDATE fun SET boost_until = ?, boost_kind = ? WHERE id = 1', magnetUntil(Date.now()), kind);
+  }
+
+  async claimChest() {
+    const today = dayKey(new Date());
+    const fun = await this.getFun();
+    const done = fun.questsDay === today ? fun.questsToday : 0;
+    if (!chestReady(done, fun.chestDay, today)) {
+      return null;
+    }
+    await this.db.runAsync('UPDATE fun SET chest_day = ? WHERE id = 1', today);
+    return this.awardBase(CHEST_FEATHERS);
   }
 
   async updateMemory(id: string, title: string, detail: string) {
