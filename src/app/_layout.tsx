@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { DataProvider } from '@/data/provider';
+import { useNoteTaps } from '@/notify/listen';
 import { PaletteRoot } from '@/theme/palette';
 import { colors, fonts } from '@/theme/tokens';
 
@@ -33,6 +34,7 @@ function Bar() {
   const path = usePathname();
   const scheme = useColorScheme();
   const darkHome = scheme === 'dark' && path.includes('pond');
+  useNoteTaps();
   return <StatusBar style={darkHome ? 'light' : 'dark'} />;
 }
 

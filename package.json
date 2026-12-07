@@ -16,6 +16,7 @@
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
     "expo-linking": "~58.0.17",
+    "expo-notifications": "~58.1.11",
     "expo-router": "~58.0.33",
     "expo-sharing": "~58.0.24",
     "expo-speech-recognition": "^58.2.0",
@@ -46,7 +47,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts"
+    "test": "node --experimental-strip-types --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts"
   },
   "private": true
 }

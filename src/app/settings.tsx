@@ -4,6 +4,8 @@ import { Pressable } from 'react-native';
 import { AppText, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { dailyNoteForFlock } from '@/notify/flock';
+import { applyDailyNote } from '@/notify/schedule';
 import { colors } from '@/theme/tokens';
 
 function Row({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
@@ -18,7 +20,7 @@ function Row({ label, value, onPress }: { label: string; value?: string; onPress
 }
 
 export default function SettingsScreen() {
-  const { repo, snapshot } = useData();
+  const { repo, refresh, snapshot } = useData();
   const profile = snapshot.profile;
   return (
     <Screen>
@@ -29,7 +31,26 @@ export default function SettingsScreen() {
         {strings.settings}
       </AppText>
       <Card ink>
-        <Row label={strings.notifications} value={profile.notifications ? strings.oneADay : strings.off} onPress={() => router.push('/notify')} />
+        <Row
+          label={strings.notifications}
+          value={profile.notifications ? strings.oneADay : strings.off}
+          onPress={() => {
+            const enabled = !profile.notifications;
+            void repo.setNotifications(enabled).then(async () => {
+              await applyDailyNote(
+                dailyNoteForFlock({
+                  enabled,
+                  resting: profile.restMode,
+                  people: snapshot.people,
+                  quests: snapshot.quests,
+                  now: Date.now(),
+                  peepBody: strings.peepBody,
+                }),
+              );
+              refresh();
+            });
+          }}
+        />
         <Row label={strings.restMode} value={profile.restMode ? strings.on : strings.off} onPress={() => router.push('/rest')} />
       </Card>
       <Card ink>

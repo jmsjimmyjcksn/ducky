@@ -6,6 +6,8 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, ChoiceChip, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { dailyNoteForFlock } from '@/notify/flock';
+import { applyDailyNote } from '@/notify/schedule';
 import { colors } from '@/theme/tokens';
 
 const lengths = [strings.oneWeek, strings.twoWeeks, strings.untilBack] as const;
@@ -20,7 +22,18 @@ export default function RestScreen() {
         <Button
           label={profile.restMode ? strings.wake : strings.restMode}
           onPress={() => {
-            void repo.setRest(!profile.restMode).then(() => {
+            const resting = !profile.restMode;
+            void repo.setRest(resting).then(async () => {
+              await applyDailyNote(
+                dailyNoteForFlock({
+                  enabled: profile.notifications,
+                  resting,
+                  people: snapshot.people,
+                  quests: snapshot.quests,
+                  now: Date.now(),
+                  peepBody: strings.peepBody,
+                }),
+              );
               refresh();
               router.back();
             });

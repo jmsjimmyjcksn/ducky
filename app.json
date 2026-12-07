@@ -47,6 +47,12 @@
           "contactsPermission": "Ducky only keeps the name you pick. Nothing is posted, and you can type a name instead."
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       "expo-sharing",
       [
         "expo-audio",
