@@ -11,7 +11,7 @@ const MAX_TEXT = 280;
 
 const stages = ['egg', 'hatched', 'name', 'chip', 'quest', 'notify', 'home'] as const;
 const plans = ['free', 'monthly'] as const;
-const kinds = ['family', 'preference', 'milestone'] as const;
+const kinds = ['family', 'preference', 'milestone', 'birthday', 'like', 'dislike', 'pet', 'work', 'event', 'worry', 'win', 'joke', 'note'] as const;
 const statuses = ['open', 'done', 'snoozed'] as const;
 
 export type BackupIssue = 'unreadable' | 'unknown-version' | 'incomplete' | 'too-big' | 'over-spots';
@@ -36,6 +36,7 @@ export type BackupProfile = {
   partyHat: boolean;
   look: string;
   giftClaimed: boolean;
+  loreAskDay: string | null;
 };
 
 export type BackupPerson = {
@@ -55,6 +56,8 @@ export type BackupMemory = {
   kind: (typeof kinds)[number];
   title: string;
   detail: string;
+  source: string;
+  aboutDate: string | null;
   createdAt: string;
 };
 
@@ -233,7 +236,8 @@ function readProfile(value: unknown): BackupProfile | null {
     !isWhole(value.monthlyBonuses, 0, 100) ||
     !isBool(value.partyHat) ||
     !isText(value.look, 40) ||
-    !isBool(value.giftClaimed)
+    !isBool(value.giftClaimed) ||
+    (value.loreAskDay != null && !isShortText(value.loreAskDay, 40))
   ) {
     return null;
   }
@@ -257,6 +261,7 @@ function readProfile(value: unknown): BackupProfile | null {
     partyHat: value.partyHat,
     look: value.look,
     giftClaimed: value.giftClaimed,
+    loreAskDay: value.loreAskDay == null ? null : isShortText(value.loreAskDay, 40) ? value.loreAskDay : null,
   };
 }
 
@@ -320,12 +325,19 @@ function readMemories(value: unknown): BackupMemory[] | null | 'big' {
     ) {
       return null;
     }
+    const source = row.source == null || row.source === '' ? 'note' : isShortText(row.source, 40) ? row.source : null;
+    const aboutDate = row.aboutDate == null || row.aboutDate === '' ? null : isShortText(row.aboutDate, 40) ? row.aboutDate : null;
+    if (!source || (row.aboutDate != null && row.aboutDate !== '' && !aboutDate)) {
+      return null;
+    }
     memories.push({
       id: row.id,
       duckytinId: row.duckytinId,
       kind: row.kind as BackupMemory['kind'],
       title: row.title,
       detail: row.detail,
+      source,
+      aboutDate,
       createdAt: row.createdAt,
     });
   }
