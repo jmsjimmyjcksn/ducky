@@ -1,0 +1,499 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+
+import type {
+  DebriefDraft,
+  Duckytin,
+  Memory,
+  Profile,
+  Quest,
+  Starter,
+} from '@/data/types';
+import {
+  applyStreak,
+  awardFeathers,
+  canAddDuckytin,
+  dayKey,
+  featherAwards,
+  heartsForQuests,
+  type FeatherAward,
+} from '@/game/rules';
+
+type ProfileRow = {
+  stage: Profile['stage'];
+  onboarded: number;
+  feathers: number;
+  streak_count: number;
+  streak_freezes: number;
+  last_action_day: string | null;
+  rest_mode: number;
+  notifications: number;
+  mic_asked: number;
+  ring_progress: number;
+  spark_day: string | null;
+  pending_name: string;
+  pending_group: string;
+  plan: Profile['plan'];
+  pack_spots: number;
+  monthly_bonuses: number;
+  party_hat: number;
+  look: string;
+  gift_claimed: number;
+};
+
+function createId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+function mapProfile(row: ProfileRow): Profile {
+  return {
+    stage: row.stage,
+    onboarded: row.onboarded === 1,
+    feathers: row.feathers,
+    streakCount: row.streak_count,
+    streakFreezes: row.streak_freezes,
+    lastActionDay: row.last_action_day,
+    restMode: row.rest_mode === 1,
+    notifications: row.notifications === 1,
+    micAsked: row.mic_asked === 1,
+    ringProgress: row.ring_progress,
+    sparkDay: row.spark_day,
+    pendingName: row.pending_name,
+    pendingGroup: row.pending_group,
+    plan: row.plan,
+    packSpots: row.pack_spots,
+    monthlyBonuses: row.monthly_bonuses,
+    partyHat: row.party_hat === 1,
+    look: row.look,
+    giftClaimed: row.gift_claimed === 1,
+  };
+}
+
+export async function migrate(db: SQLiteDatabase): Promise<void> {
+  await db.execAsync(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS profile (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      stage TEXT NOT NULL DEFAULT 'egg',
+      onboarded INTEGER NOT NULL DEFAULT 0,
+      feathers INTEGER NOT NULL DEFAULT 0,
+      streak_count INTEGER NOT NULL DEFAULT 0,
+      streak_freezes INTEGER NOT NULL DEFAULT 2,
+      last_action_day TEXT,
+      rest_mode INTEGER NOT NULL DEFAULT 0,
+      notifications INTEGER NOT NULL DEFAULT 0,
+      mic_asked INTEGER NOT NULL DEFAULT 0,
+      ring_progress INTEGER NOT NULL DEFAULT 0,
+      spark_day TEXT,
+      pending_name TEXT NOT NULL DEFAULT '',
+      pending_group TEXT NOT NULL DEFAULT 'Friend',
+      plan TEXT NOT NULL DEFAULT 'free',
+      pack_spots INTEGER NOT NULL DEFAULT 0,
+      monthly_bonuses INTEGER NOT NULL DEFAULT 0,
+      party_hat INTEGER NOT NULL DEFAULT 0,
+      look TEXT NOT NULL DEFAULT 'none',
+      gift_claimed INTEGER NOT NULL DEFAULT 0
+    );
+    INSERT OR IGNORE INTO profile (id) VALUES (1);
+    CREATE TABLE IF NOT EXISTS duckytins (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      group_name TEXT NOT NULL,
+      hearts INTEGER NOT NULL,
+      quests_completed INTEGER NOT NULL,
+      last_contact_at TEXT,
+      energy TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS memories (
+      id TEXT PRIMARY KEY,
+      duckytin_id TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      title TEXT NOT NULL,
+      detail TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS quests (
+      id TEXT PRIMARY KEY,
+      duckytin_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      source_line TEXT NOT NULL,
+      energy_minutes INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      feathers INTEGER NOT NULL,
+      due_at TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS starters (
+      id TEXT PRIMARY KEY,
+      duckytin_id TEXT NOT NULL,
+      text TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS draft (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      payload TEXT NOT NULL
+    );
+  `);
+}
+
+export class Repository {
+  constructor(private readonly db: SQLiteDatabase) {}
+
+  async getProfile() {
+    const row = await this.db.getFirstAsync<ProfileRow>('SELECT * FROM profile WHERE id = 1');
+    if (!row) {
+      throw new Error('Profile missing');
+    }
+    return mapProfile(row);
+  }
+
+  private async saveFeathers(award: FeatherAward) {
+    const partyHat = award.level >= 4 ? 1 : 0;
+    await this.db.runAsync('UPDATE profile SET feathers = ?, party_hat = CASE WHEN ? = 1 THEN 1 ELSE party_hat END WHERE id = 1', award.feathers, partyHat);
+    return award;
+  }
+
+  private async touchStreak(today = dayKey(new Date())) {
+    const profile = await this.getProfile();
+    if (profile.restMode) {
+      return;
+    }
+    const next = applyStreak(
+      { count: profile.streakCount, freezes: profile.streakFreezes, lastDay: profile.lastActionDay },
+      today,
+    );
+    await this.db.runAsync(
+      'UPDATE profile SET streak_count = ?, streak_freezes = ?, last_action_day = ? WHERE id = 1',
+      next.count,
+      next.freezes,
+      next.lastDay,
+    );
+  }
+
+  async setStage(stage: Profile['stage']) {
+    const onboarded = stage === 'home' ? 1 : 0;
+    await this.db.runAsync('UPDATE profile SET stage = ?, onboarded = ? WHERE id = 1', stage, onboarded);
+  }
+
+  async setPending(name: string, group: string) {
+    await this.db.runAsync('UPDATE profile SET pending_name = ?, pending_group = ? WHERE id = 1', name.trim(), group);
+  }
+
+  async createFirstPerson() {
+    const profile = await this.getProfile();
+    const name = profile.pendingName.trim() || 'Sam';
+    const id = await this.insertPerson(name, profile.pendingGroup || 'Friend');
+    const now = new Date().toISOString();
+    await this.db.runAsync(
+      `INSERT INTO quests (id, duckytin_id, title, source_line, energy_minutes, status, feathers, due_at, created_at)
+       VALUES (?, ?, ?, ?, ?, 'open', ?, NULL, ?)`,
+      createId(),
+      id,
+      `Say hi to ${name}`,
+      'A quick text is enough.',
+      2,
+      featherAwards.quest,
+      now,
+    );
+    await this.db.runAsync(
+      'INSERT INTO starters (id, duckytin_id, text) VALUES (?, ?, ?)',
+      createId(),
+      id,
+      `How are you, ${name}?`,
+    );
+    await this.db.runAsync("UPDATE profile SET stage = 'quest', ring_progress = 1 WHERE id = 1");
+    return id;
+  }
+
+  private async insertPerson(name: string, groupName: string) {
+    const id = createId();
+    const now = new Date().toISOString();
+    await this.db.runAsync(
+      `INSERT INTO duckytins (id, name, group_name, hearts, quests_completed, last_contact_at, energy, created_at)
+       VALUES (?, ?, ?, 1, 0, NULL, 'Low', ?)`,
+      id,
+      name,
+      groupName,
+      now,
+    );
+    return id;
+  }
+
+  async listPeople() {
+    return await this.db.getAllAsync<Duckytin>(
+      `SELECT id, name, group_name as groupName, hearts, quests_completed as questsCompleted,
+              last_contact_at as lastContactAt, energy, created_at as createdAt
+       FROM duckytins ORDER BY name COLLATE NOCASE`,
+    );
+  }
+
+  async getPerson(id: string) {
+    return (
+      await this.db.getFirstAsync<Duckytin>(
+        `SELECT id, name, group_name as groupName, hearts, quests_completed as questsCompleted,
+                last_contact_at as lastContactAt, energy, created_at as createdAt
+         FROM duckytins WHERE id = ?`,
+        id,
+      ) ?? null
+    );
+  }
+
+  async listQuests(personId?: string) {
+    if (personId) {
+      return await this.db.getAllAsync<Quest>(
+        `SELECT id, duckytin_id as duckytinId, title, source_line as sourceLine, energy_minutes as energyMinutes,
+                status, feathers, due_at as dueAt, created_at as createdAt
+         FROM quests WHERE duckytin_id = ? ORDER BY created_at`,
+        personId,
+      );
+    }
+    return await this.db.getAllAsync<Quest>(
+      `SELECT id, duckytin_id as duckytinId, title, source_line as sourceLine, energy_minutes as energyMinutes,
+              status, feathers, due_at as dueAt, created_at as createdAt
+       FROM quests ORDER BY energy_minutes, created_at`,
+    );
+  }
+
+  async listMemories(personId: string) {
+    return await this.db.getAllAsync<Memory>(
+      `SELECT id, duckytin_id as duckytinId, kind, title, detail, created_at as createdAt
+       FROM memories WHERE duckytin_id = ? ORDER BY created_at DESC`,
+      personId,
+    );
+  }
+
+  async listAllMemories() {
+    return await this.db.getAllAsync<Memory>(
+      `SELECT id, duckytin_id as duckytinId, kind, title, detail, created_at as createdAt
+       FROM memories ORDER BY created_at DESC`,
+    );
+  }
+
+  async listAllStarters() {
+    return await this.db.getAllAsync<Starter>('SELECT id, duckytin_id as duckytinId, text FROM starters');
+  }
+
+  async listStarters(personId: string) {
+    return await this.db.getAllAsync<Starter>(
+      'SELECT id, duckytin_id as duckytinId, text FROM starters WHERE duckytin_id = ?',
+      personId,
+    );
+  }
+
+  async countPeople() {
+    const row = await this.db.getFirstAsync<{ count: number }>('SELECT COUNT(*) as count FROM duckytins');
+    return row?.count ?? 0;
+  }
+
+  async canAddPerson() {
+    const profile = await this.getProfile();
+    return canAddDuckytin(await this.countPeople(), {
+      plan: profile.plan,
+      packSpots: profile.packSpots,
+      monthlyBonuses: profile.monthlyBonuses,
+    });
+  }
+
+  async addPerson(name: string, groupName: string) {
+    if (!(await this.canAddPerson())) {
+      return { ok: false };
+    }
+    return { ok: true, id: await this.insertPerson(name.trim(), groupName) };
+  }
+
+  async completeQuest(id: string) {
+    const quest = await this.db.getFirstAsync<Quest>(
+      `SELECT id, duckytin_id as duckytinId, title, source_line as sourceLine, energy_minutes as energyMinutes,
+              status, feathers, due_at as dueAt, created_at as createdAt
+       FROM quests WHERE id = ?`,
+      id,
+    );
+    if (!quest || quest.status === 'done') {
+      return null;
+    }
+    await this.db.runAsync("UPDATE quests SET status = 'done' WHERE id = ?", id);
+    await this.noteContact(quest.duckytinId);
+    const person = await this.getPerson(quest.duckytinId);
+    if (person) {
+      const completed = person.questsCompleted + 1;
+      await this.db.runAsync(
+        'UPDATE duckytins SET quests_completed = ?, hearts = ? WHERE id = ?',
+        completed,
+        heartsForQuests(completed),
+        person.id,
+      );
+    }
+    const profile = await this.getProfile();
+    const award = await this.saveFeathers(awardFeathers(profile.feathers, quest.feathers));
+    await this.touchStreak();
+    await this.db.runAsync('UPDATE profile SET ring_progress = MIN(5, ring_progress + 1) WHERE id = 1');
+    return award;
+  }
+
+  async snoozeQuest(id: string) {
+    await this.db.runAsync("UPDATE quests SET status = 'snoozed' WHERE id = ? AND status = 'open'", id);
+  }
+
+  private async noteContact(personId: string) {
+    await this.db.runAsync('UPDATE duckytins SET last_contact_at = ? WHERE id = ?', new Date().toISOString(), personId);
+  }
+
+  async ping(personId: string) {
+    await this.noteContact(personId);
+    await this.touchStreak();
+    const profile = await this.getProfile();
+    return await this.saveFeathers(awardFeathers(profile.feathers, featherAwards.ping));
+  }
+
+  async completeSpark() {
+    const today = dayKey(new Date());
+    const profile = await this.getProfile();
+    if (profile.sparkDay === today) {
+      return null;
+    }
+    await this.db.runAsync('UPDATE profile SET spark_day = ? WHERE id = 1', today);
+    await this.touchStreak();
+    const updated = await this.getProfile();
+    return await this.saveFeathers(awardFeathers(updated.feathers, featherAwards.spark));
+  }
+
+  async setDraft(draft: DebriefDraft) {
+    const payload = JSON.stringify(draft);
+    await this.db.runAsync(
+      'INSERT INTO draft (id, payload) VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET payload = excluded.payload',
+      payload,
+    );
+  }
+
+  async getDraft() {
+    const row = await this.db.getFirstAsync<{ payload: string }>('SELECT payload FROM draft WHERE id = 1');
+    if (!row) {
+      return null;
+    }
+    return JSON.parse(row.payload) as DebriefDraft;
+  }
+
+  async clearDraft() {
+    await this.db.runAsync('DELETE FROM draft WHERE id = 1');
+  }
+
+  async saveDebrief(draft: DebriefDraft) {
+    let personId = draft.personId;
+    if (!personId || !await this.getPerson(personId)) {
+      const people = await this.listPeople();
+      const existing = people.find((person) => person.name.toLowerCase() === draft.personName.trim().toLowerCase());
+      personId = existing?.id ?? await this.insertPerson(draft.personName.trim() || 'Someone', 'Friend');
+    }
+    const now = new Date().toISOString();
+    for (const memory of draft.memories) {
+      await this.db.runAsync(
+        'INSERT INTO memories (id, duckytin_id, kind, title, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        createId(),
+        personId,
+        memory.kind,
+        memory.title,
+        memory.detail,
+        now,
+      );
+    }
+    if (draft.questTitle.trim()) {
+      const due = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+      await this.db.runAsync(
+        `INSERT INTO quests (id, duckytin_id, title, source_line, energy_minutes, status, feathers, due_at, created_at)
+         VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?)`,
+        createId(),
+        personId,
+        draft.questTitle.trim(),
+        draft.questSource,
+        draft.energyMinutes,
+        featherAwards.quest,
+        due,
+        now,
+      );
+    }
+    await this.db.runAsync('DELETE FROM starters WHERE duckytin_id = ?', personId);
+    const lines = draft.memories.slice(0, 2).map((memory) => memory.title);
+    const starters = [...lines, `Coffee with ${draft.personName} soon?`].slice(0, 3);
+    for (const text of starters) {
+      await this.db.runAsync('INSERT INTO starters (id, duckytin_id, text) VALUES (?, ?, ?)', createId(), personId, text);
+    }
+    await this.noteContact(personId);
+    await this.touchStreak();
+    const latest = await this.getProfile();
+    const award = await this.saveFeathers(awardFeathers(latest.feathers, featherAwards.debrief));
+    await this.clearDraft();
+    return award;
+  }
+
+  async setNotifications(enabled: boolean) {
+    await this.db.runAsync("UPDATE profile SET notifications = ?, stage = 'home', onboarded = 1 WHERE id = 1", enabled ? 1 : 0);
+  }
+
+  async setMicAsked() {
+    await this.db.runAsync('UPDATE profile SET mic_asked = 1 WHERE id = 1');
+  }
+
+  async setRest(on: boolean) {
+    if (on) {
+      await this.db.runAsync('UPDATE profile SET rest_mode = 1 WHERE id = 1');
+      return;
+    }
+    const today = dayKey(new Date());
+    await this.db.runAsync('UPDATE profile SET rest_mode = 0, last_action_day = ? WHERE id = 1', today);
+  }
+
+  async purchasePack() {
+    await this.db.runAsync('UPDATE profile SET pack_spots = pack_spots + ? WHERE id = 1', featherAwards.packSlots);
+  }
+
+  async subscribeMonthly() {
+    await this.db.runAsync("UPDATE profile SET plan = 'monthly', monthly_bonuses = monthly_bonuses + ? WHERE id = 1", featherAwards.monthlyBonus);
+  }
+
+  async restorePurchases() {
+    // Mock store. The local plan is already what this phone has.
+  }
+
+  async exportJson() {
+    return JSON.stringify(
+      {
+        profile: await this.getProfile(),
+        duckytins: await this.listPeople(),
+        memories: await this.db.getAllAsync('SELECT * FROM memories'),
+        quests: this.listQuests(),
+        starters: await this.db.getAllAsync('SELECT * FROM starters'),
+      },
+      null,
+      2,
+    );
+  }
+
+  async deleteEverything() {
+    await this.db.execAsync(`
+      DELETE FROM draft;
+      DELETE FROM starters;
+      DELETE FROM quests;
+      DELETE FROM memories;
+      DELETE FROM duckytins;
+      DELETE FROM profile;
+      INSERT INTO profile (id) VALUES (1);
+    `);
+  }
+
+  async setLook(look: string) {
+    await this.db.runAsync('UPDATE profile SET look = ? WHERE id = 1', look);
+  }
+
+  async memoryCount() {
+    const row = await this.db.getFirstAsync<{ count: number }>('SELECT COUNT(*) as count FROM memories');
+    return row?.count ?? 0;
+  }
+
+  async claimGift() {
+    const profile = await this.getProfile();
+    if (profile.giftClaimed || await this.memoryCount() < 3) {
+      return null;
+    }
+    await this.db.runAsync('UPDATE profile SET gift_claimed = 1 WHERE id = 1');
+    return await this.saveFeathers(awardFeathers(profile.feathers, 30));
+  }
+}
