@@ -4,7 +4,8 @@ import { Pressable } from 'react-native';
 import { AppText, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
+import { dailyNoteForFlock } from '@/notify/flock';
+import { applyDailyNote } from '@/notify/schedule';
 
 function Row({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
   return (
@@ -18,7 +19,7 @@ function Row({ label, value, onPress }: { label: string; value?: string; onPress
 }
 
 export default function SettingsScreen() {
-  const { repo, snapshot } = useData();
+  const { repo, refresh, snapshot } = useData();
   const profile = snapshot.profile;
   return (
     <Screen>
@@ -29,7 +30,26 @@ export default function SettingsScreen() {
         {strings.settings}
       </AppText>
       <Card ink>
-        <Row label={strings.notifications} value={profile.notifications ? strings.oneADay : strings.off} onPress={() => router.push('/notify')} />
+        <Row
+          label={strings.notifications}
+          value={profile.notifications ? strings.oneADay : strings.off}
+          onPress={() => {
+            const enabled = !profile.notifications;
+            void repo.setNotifications(enabled).then(async () => {
+              await applyDailyNote(
+                dailyNoteForFlock({
+                  enabled,
+                  resting: profile.restMode,
+                  people: snapshot.people,
+                  quests: snapshot.quests,
+                  now: Date.now(),
+                  peepBody: strings.peepBody,
+                }),
+              );
+              refresh();
+            });
+          }}
+        />
         <Row label={strings.restMode} value={profile.restMode ? strings.on : strings.off} onPress={() => router.push('/rest')} />
       </Card>
       <Card ink>
@@ -50,7 +70,7 @@ export default function SettingsScreen() {
         <Row label={strings.exportData} onPress={() => router.push('/privacy')} />
         <Row label={strings.deleteAccount} onPress={() => router.push('/delete')} />
       </Card>
-      <AppText size={12} center color={colors.textSecondary}>
+      <AppText size={12} center muted>
         {strings.about}
       </AppText>
     </Screen>

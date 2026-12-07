@@ -6,7 +6,8 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, ChoiceChip, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
+import { dailyNoteForFlock } from '@/notify/flock';
+import { applyDailyNote } from '@/notify/schedule';
 
 const lengths = [strings.oneWeek, strings.twoWeeks, strings.untilBack] as const;
 
@@ -20,7 +21,18 @@ export default function RestScreen() {
         <Button
           label={profile.restMode ? strings.wake : strings.restMode}
           onPress={() => {
-            void repo.setRest(!profile.restMode).then(() => {
+            const resting = !profile.restMode;
+            void repo.setRest(resting).then(async () => {
+              await applyDailyNote(
+                dailyNoteForFlock({
+                  enabled: profile.notifications,
+                  resting,
+                  people: snapshot.people,
+                  quests: snapshot.quests,
+                  now: Date.now(),
+                  peepBody: strings.peepBody,
+                }),
+              );
               refresh();
               router.back();
             });
@@ -31,7 +43,7 @@ export default function RestScreen() {
       <AppText size={34} weight="title" center>
         {profile.restMode ? strings.restOn : strings.restMode}
       </AppText>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.restBody}
       </AppText>
       <AppText center>
@@ -45,7 +57,7 @@ export default function RestScreen() {
           <ChoiceChip key={item} label={item} selected={length === item} onPress={() => setLength(item)} />
         ))}
       </View>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.feathersSafe}
       </AppText>
     </Screen>

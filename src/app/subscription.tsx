@@ -6,7 +6,6 @@ import { AppText, Button, Card, Screen, SpotDots } from '@/components/ui';
 import { flags, lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { spotLimit } from '@/game/rules';
-import { colors } from '@/theme/tokens';
 
 export default function SubscriptionScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -23,7 +22,7 @@ export default function SubscriptionScreen() {
         {strings.subscriptionSpots}
       </AppText>
       <Card>
-        <AppText size={13} weight="label" color={colors.textSecondary}>
+        <AppText size={13} weight="label" muted>
           {strings.yourPlan}
         </AppText>
         <AppText size={28} weight="title">
@@ -36,7 +35,7 @@ export default function SubscriptionScreen() {
       </Card>
       <Card ink>
         <AppText weight="label">{strings.getMore}</AppText>
-        <AppText color={colors.textSecondary}>{strings.moreDetail}</AppText>
+        <AppText muted>{strings.moreDetail}</AppText>
       </Card>
       <Button
         label={strings.restore}
@@ -49,10 +48,10 @@ export default function SubscriptionScreen() {
         }}
       />
       {flags.freeTrial ? <Button label={`Start ${lexicon.trialDays}-day free trial`} tone="ghost" onPress={() => router.push('/trial')} /> : null}
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {note}
       </AppText>
-      <AppText size={12} center color={colors.textSecondary}>
+      <AppText size={12} center muted>
         {strings.cancelAnytime}
       </AppText>
     </Screen>

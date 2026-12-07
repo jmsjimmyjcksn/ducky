@@ -5,7 +5,6 @@ import { AppText, Button, ProgressBar, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { awardFeathers } from '@/game/rules';
-import { colors } from '@/theme/tokens';
 
 export default function SavedScreen() {
   const params = useLocalSearchParams<{ feathers?: string; level?: string }>();
@@ -27,10 +26,10 @@ export default function SavedScreen() {
         {profile.feathers} / {progress.nextThreshold}
       </AppText>
       <ProgressBar progress={progress.progress} />
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.savedTo(person?.name ?? 'them')}
       </AppText>
-      <AppText size={12} center color={colors.textSecondary}>
+      <AppText size={12} center muted>
         {params.level ? '' : ''}
       </AppText>
     </Screen>

@@ -1,17 +1,10 @@
-export type SpeechSession = {
-  available: boolean;
-  stop: () => Promise<string>;
-};
+import { speechUnavailable, type SpeechSession } from '@/debrief/speech-session';
+
+export type { SpeechSession };
 
 /**
- * Apple on-device recognition (SFSpeechRecognizer, requiresOnDeviceRecognition)
- * belongs behind this function. This build does not link that native module:
- * there is no Xcode here, and a dev build would be required to verify it.
- * Callers keep the typed fallback.
+ * Web and any build without the native module. iOS uses speech.native.ts.
  */
 export async function startAppleSpeech(): Promise<SpeechSession> {
-  return {
-    available: false,
-    stop: async () => '',
-  };
+  return speechUnavailable;
 }

@@ -4,7 +4,6 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { lexicon } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 export default function GiftScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -27,7 +26,7 @@ export default function GiftScreen() {
       <AppText size={40} weight="title" center>
         Surprise!
       </AppText>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {ready ? 'You saved 3 memories. A free gift. No catch.' : 'Keep a few memories and a gift shows up. No catch.'}
       </AppText>
       {ready ? (

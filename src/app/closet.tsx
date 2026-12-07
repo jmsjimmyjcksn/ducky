@@ -5,7 +5,6 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, ChoiceChip, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 const looks = ['none', 'beanie', 'scarf', 'party', 'phones'] as const;
 
@@ -18,7 +17,7 @@ export default function ClosetScreen() {
         {strings.closet}
       </AppText>
       <Ducky pose={profile.look === 'party' ? 'celebrate' : 'happy'} size={220} />
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         Just for fun. It never changes your Feathers.
       </AppText>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

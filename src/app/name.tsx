@@ -6,7 +6,6 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, ChoiceChip, Field, Screen } from '@/components/ui';
 import { nameSuggestions, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 export default function NameScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -28,7 +27,7 @@ export default function NameScreen() {
       <AppText size={44} weight="title">
         {strings.nameTitle}
       </AppText>
-      <AppText color={colors.textSecondary}>{strings.nameBody}</AppText>
+      <AppText muted>{strings.nameBody}</AppText>
       <Field value={name} onChangeText={setName} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {nameSuggestions.map((suggestion) => (
