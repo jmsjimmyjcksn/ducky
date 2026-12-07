@@ -48,7 +48,14 @@
           "microphonePermission": "Ducky listens only while you record a debrief. You can type instead."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Ducky listens only while you record a debrief. You can type instead.",
+          "speechRecognitionPermission": "Ducky turns your words into text on this phone. Nothing is sent away. You can type instead."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

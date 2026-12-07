@@ -1,12 +1,16 @@
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { DebriefRecorder } from '@/components/DebriefRecorder';
 import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
+import { useData } from '@/data/provider';
+import { mockExtract } from '@/debrief/extract';
+import { startAppleSpeech, type SpeechSession } from '@/debrief/speech';
 import { useReduceMotion } from '@/motion/useMotion';
+import { usePalette } from '@/theme/palette';
 import { colors } from '@/theme/tokens';
 
 function clock(total: number): string {
@@ -16,13 +20,34 @@ function clock(total: number): string {
 }
 
 export default function RecordScreen() {
+  const palette = usePalette();
   const reduce = useReduceMotion();
+  const { repo, snapshot } = useData();
   const [seconds, setSeconds] = useState(0);
-  const [uri, setUri] = useState<string | null>(null);
+  const [speechOn, setSpeechOn] = useState(false);
+  const sessionRef = useRef<SpeechSession | null>(null);
 
   useEffect(() => {
     const id = setInterval(() => setSeconds((current) => current + 1), 1000);
     return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void startAppleSpeech().then((session) => {
+      if (cancelled) {
+        void session.stop();
+        return;
+      }
+      sessionRef.current = session;
+      setSpeechOn(session.available);
+    });
+    return () => {
+      cancelled = true;
+      const session = sessionRef.current;
+      sessionRef.current = null;
+      void session?.stop();
+    };
   }, []);
 
   return (
@@ -31,11 +56,24 @@ export default function RecordScreen() {
         <Button
           label={strings.tapToFinish}
           onPress={() => {
-            router.replace({ pathname: '/voice/type', params: { seconds: String(seconds), recorded: uri ? '1' : '0' } });
+            void (async () => {
+              const heard = (await sessionRef.current?.stop()) ?? '';
+              sessionRef.current = null;
+              if (!heard) {
+                router.replace('/voice/type');
+                return;
+              }
+              const draft = mockExtract(
+                heard,
+                snapshot.people.map((person) => ({ id: person.id, name: person.name })),
+              );
+              await repo.setDraft(draft);
+              router.replace('/voice/review');
+            })();
           }}
         />
       }>
-      <DebriefRecorder onUri={setUri} />
+      <DebriefRecorder onUri={() => undefined} />
       <AppText weight="label" center>
         {strings.listening}
       </AppText>
@@ -51,7 +89,7 @@ export default function RecordScreen() {
               width: 6,
               height: 12 + ((index * 17) % 48),
               borderRadius: 3,
-              backgroundColor: index < 8 ? colors.text : colors.yellow,
+              backgroundColor: index < 8 ? palette.text : colors.yellow,
               borderWidth: index < 8 ? 0 : 1.5,
               borderColor: colors.text,
             }}
@@ -59,8 +97,8 @@ export default function RecordScreen() {
         ))}
       </View>
       <AppText center>{strings.noRush}</AppText>
-      <AppText center color={colors.textSecondary}>
-        {uri ? 'Recording on this phone.' : strings.speechUnavailable}
+      <AppText center muted>
+        {speechOn ? strings.speechListening : strings.speechUnavailable}
       </AppText>
     </Screen>
   );

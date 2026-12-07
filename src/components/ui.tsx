@@ -15,19 +15,21 @@ export function AppText({
   weight = 'body',
   color,
   center,
+  muted = false,
 }: {
   children: ReactNode;
   size?: number;
   weight?: 'body' | 'title' | 'label';
   color?: string;
   center?: boolean;
+  muted?: boolean;
 }) {
   const palette = usePalette();
   const family = weight === 'title' ? fonts.anton : weight === 'label' ? fonts.archivoBold : fonts.inter;
   return (
     <Text
       style={{
-        color: color ?? palette.text,
+        color: color ?? (muted ? palette.textSecondary : palette.text),
         fontFamily: family,
         fontSize: size,
         lineHeight: weight === 'title' ? size * 1.05 : size * 1.35,

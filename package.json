@@ -17,6 +17,7 @@
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.33",
     "expo-sharing": "~58.0.24",
+    "expo-speech-recognition": "^58.2.0",
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
@@ -44,7 +45,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/game/rules.test.ts"
+    "test": "node --experimental-strip-types --test src/game/rules.test.ts src/debrief/transcript.test.ts"
   },
   "private": true
 }
