@@ -41,6 +41,12 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Ducky only keeps the name you pick. Nothing is posted, and you can type a name instead."
+        }
+      ],
       "expo-sharing",
       [
         "expo-audio",
