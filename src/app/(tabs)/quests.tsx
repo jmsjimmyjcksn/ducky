@@ -18,7 +18,7 @@ export default function QuestsScreen() {
         <AppText size={28} weight="title">
           {strings.questsTitle}
         </AppText>
-        <Ducky pose="sleepy" size={200} />
+        <Ducky pose="sleeping" size={200} />
         <AppText size={28} weight="title" center>
           {strings.restOn}
         </AppText>
@@ -34,7 +34,7 @@ export default function QuestsScreen() {
         <AppText size={28} weight="title">
           {strings.questsTitle}
         </AppText>
-        <Ducky pose="curious" size={200} />
+        <Ducky pose="happy" size={200} />
         <AppText size={30} weight="title" center>
           {strings.noQuests}
         </AppText>

@@ -32,7 +32,7 @@ export default function ChipScreen() {
         {strings.chipTitle}
       </AppText>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <Ducky pose="curious" size={110} />
+        <Ducky pose="happy" size={120} />
         <AppText weight="label">{strings.chipAsk(profile.pendingName || 'Sam')}</AppText>
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>

@@ -106,7 +106,7 @@ export default function PondScreen() {
       ) : null}
       {shown.length === 0 ? (
         <View style={{ alignItems: 'center', gap: 8 }}>
-          <Ducky pose="curious" size={160} />
+          <Ducky pose="happy" size={180} />
           <AppText size={28} weight="title" center>
             {strings.emptyPond}
           </AppText>

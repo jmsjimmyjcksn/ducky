@@ -26,7 +26,7 @@ export default function TalkScreen() {
       <AppText size={40} weight="title" center>
         {lexicon.talkPrompt}
       </AppText>
-      <Ducky pose="listening" size={180} />
+      <Ducky pose="quack" size={200} />
       <View style={{ alignItems: 'center' }}>
         <Pressable
           accessibilityRole="button"

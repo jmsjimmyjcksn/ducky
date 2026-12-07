@@ -78,7 +78,7 @@ export default function RecordScreen() {
       <AppText weight="label" center>
         {strings.listening}
       </AppText>
-      <Ducky pose="listening" size={140} />
+      <Ducky pose="quack" size={160} />
       <AppText size={60} weight="title" center>
         {clock(seconds)}
       </AppText>

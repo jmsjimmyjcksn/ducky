@@ -21,7 +21,7 @@ function questionsFrom(value: string | string[] | undefined): string[] {
 }
 
 export default function FollowUpScreen() {
-  const params = useLocalSearchParams<{ personId?: string; q?: string; feathers?: string; level?: string; up?: string }>();
+  const params = useLocalSearchParams<{ personId?: string; q?: string; feathers?: string; level?: string; up?: string; hatch?: string }>();
   const { repo, refresh, snapshot } = useData();
   const questions = questionsFrom(params.q);
   const [answers, setAnswers] = useState<string[]>(() => questions.map(() => ''));
@@ -32,7 +32,7 @@ export default function FollowUpScreen() {
       return;
     }
     if (params.feathers) {
-      router.replace(`/voice/saved?feathers=${params.feathers}&level=${params.level ?? '1'}`);
+      router.replace(`/voice/saved?feathers=${params.feathers}&level=${params.level ?? '1'}&hatch=${params.hatch ?? '0'}`);
       return;
     }
     router.replace(person ? `/person/${person.id}` : '/(tabs)/pond');
@@ -88,7 +88,7 @@ export default function FollowUpScreen() {
           <Button label={strings.followSkip} tone="ghost" onPress={finish} />
         </>
       }>
-      <Ducky pose="curious" size={120} />
+      <Ducky pose="quack" size={140} />
       <AppText size={32} weight="title">
         {strings.followTitle}
       </AppText>

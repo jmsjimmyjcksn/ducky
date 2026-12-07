@@ -39,7 +39,7 @@ export default function NotifyScreen() {
           </View>
         </View>
       }>
-      <Ducky pose="celebrate" size={160} />
+      <Ducky pose="quack" size={180} />
       <FeatherChip amount={lexicon.xpQuest} />
       <AppText weight="label">{person ? strings.saidHi(person.name) : strings.done}</AppText>
       <AppText size={28} weight="title">

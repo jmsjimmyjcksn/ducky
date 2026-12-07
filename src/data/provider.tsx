@@ -39,11 +39,11 @@ async function readSnapshot(repo: Repository): Promise<Snapshot> {
 
 const DataContext = createContext<DataValue | null>(null);
 
-function Boot({ message }: { message: string }) {
+function Boot({ message, pose }: { message: string; pose: 'happy' | 'worried' }) {
   const palette = usePalette();
   return (
     <View style={{ flex: 1, backgroundColor: palette.background, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
-      <Ducky pose="curious" size={140} />
+      <Ducky pose={pose} size={180} />
       <AppText center>{message}</AppText>
     </View>
   );
@@ -98,10 +98,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [repo, snapshot, tick]);
 
   if (error) {
-    return <Boot message={strings.pondClosed} />;
+    return <Boot message={strings.pondClosed} pose="worried" />;
   }
   if (!value) {
-    return <Boot message={strings.pondOpening} />;
+    return <Boot message={strings.pondOpening} pose="happy" />;
   }
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

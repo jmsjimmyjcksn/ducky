@@ -18,7 +18,7 @@ export default function DuckyScreen() {
         {lexicon.companion}
       </AppText>
       <View style={{ alignItems: 'center' }}>
-        <Ducky pose={profile.restMode ? 'sleepy' : 'happy'} size={210} />
+        <Ducky pose={profile.restMode ? 'sleeping' : 'happy'} size={220} />
       </View>
       {open.length > 0 && !profile.restMode ? (
         <GuiltBanner
