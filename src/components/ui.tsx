@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { strings } from '@/content/strings';
-import { hapticImpact } from '@/motion/useMotion';
+import { hapticImpact, hapticSelection } from '@/motion/useMotion';
 import { usePalette } from '@/theme/palette';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { ImpactFeedbackStyle } from 'expo-haptics';
@@ -146,7 +146,10 @@ export function ChoiceChip({ label, selected, onPress }: { label: string; select
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={() => {
+        void hapticSelection();
+        onPress();
+      }}
       style={[
         styles.choice,
         {
