@@ -9,8 +9,8 @@ import type { DebriefDraft } from '@/data/types';
 
 export default function ReviewScreen() {
   const { repo, refresh, snapshot } = useData();
-  const initial = snapshot.draft;
-  const [draft, setDraft] = useState<DebriefDraft | null>(initial);
+  const [edited, setDraft] = useState<DebriefDraft | null>(null);
+  const draft = edited ?? snapshot.draft;
   if (!draft) {
     return (
       <Screen footer={<Button label={strings.talkTo} onPress={() => router.replace('/(tabs)/talk')} />}>

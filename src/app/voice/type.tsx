@@ -8,7 +8,7 @@ import { mockExtract } from '@/debrief/extract';
 import { startAppleSpeech } from '@/debrief/speech';
 
 export default function TypeScreen() {
-  const { repo, snapshot } = useData();
+  const { repo, refresh, snapshot } = useData();
   const [text, setText] = useState('');
   return (
     <Screen
@@ -22,7 +22,10 @@ export default function TypeScreen() {
                 heard,
                 snapshot.people.map((person) => ({ id: person.id, name: person.name })),
               );
-              void repo.setDraft(draft).then(() => router.replace('/voice/review'));
+              void repo.setDraft(draft).then(() => {
+                refresh();
+                router.replace('/voice/review');
+              });
             });
           }}
         />
