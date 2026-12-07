@@ -6,7 +6,6 @@ import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import type { DebriefDraft } from '@/data/types';
-import { colors } from '@/theme/tokens';
 
 export default function ReviewScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -42,16 +41,16 @@ export default function ReviewScreen() {
       <AppText size={26} weight="title">
         {strings.heardTitle}
       </AppText>
-      <AppText color={colors.textSecondary}>{strings.heardDetail}</AppText>
+      <AppText muted>{strings.heardDetail}</AppText>
       <Card ink>
-        <AppText size={13} color={colors.textSecondary}>
+        <AppText size={13} muted>
           {strings.youTalkedTo}
         </AppText>
         <Field value={draft.personName} onChangeText={(personName) => setDraft({ ...draft, personName, personId: null })} />
         <AppText size={13}>{draft.personId ? strings.matched : strings.newPerson}</AppText>
       </Card>
       <Card>
-        <AppText size={13} weight="label" color={colors.textSecondary}>
+        <AppText size={13} weight="label" muted>
           {memory?.kind === 'preference' ? strings.orderLikes : memory?.kind === 'milestone' ? strings.milestone : strings.familyPack}
         </AppText>
         <Field
@@ -69,9 +68,9 @@ export default function ReviewScreen() {
           {strings.newQuest} · {strings.due48}
         </AppText>
         <Field value={draft.questTitle} onChangeText={(questTitle) => setDraft({ ...draft, questTitle })} />
-        <AppText color={colors.textSecondary}>{strings.youSaid(draft.questSource)}</AppText>
+        <AppText muted>{strings.youSaid(draft.questSource)}</AppText>
       </Card>
-      <AppText size={13} color={colors.textSecondary}>
+      <AppText size={13} muted>
         {strings.mockNote}
       </AppText>
     </Screen>

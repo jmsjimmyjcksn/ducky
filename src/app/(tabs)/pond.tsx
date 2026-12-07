@@ -7,9 +7,9 @@ import { AppText, Button, Card, ChoiceChip, FeatherChip, GuiltBanner, Hearts, Sc
 import { groups, lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { contactLabel, dayKey, spotLimit } from '@/game/rules';
-import { DarkHomeScope, usePalette } from '@/theme/palette';
+import { usePalette } from '@/theme/palette';
 
-function PondBody() {
+export default function PondScreen() {
   const palette = usePalette();
   const { repo, refresh, snapshot } = useData();
   const profile = snapshot.profile;
@@ -128,10 +128,3 @@ function PondBody() {
   );
 }
 
-export default function PondScreen() {
-  return (
-    <DarkHomeScope>
-      <PondBody />
-    </DarkHomeScope>
-  );
-}

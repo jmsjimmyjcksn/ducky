@@ -1,3 +1,4 @@
+import { ImpactFeedbackStyle } from 'expo-haptics';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -6,10 +7,10 @@ import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { hapticImpact } from '@/motion/useMotion';
-import { ImpactFeedbackStyle } from 'expo-haptics';
-import { colors } from '@/theme/tokens';
+import { usePalette } from '@/theme/palette';
 
 function Egg() {
+  const palette = usePalette();
   return (
     <View style={{ alignItems: 'center', marginTop: 24 }}>
       <View
@@ -17,9 +18,9 @@ function Egg() {
           width: 180,
           height: 230,
           borderRadius: 100,
-          backgroundColor: colors.surface,
+          backgroundColor: palette.surface,
           borderWidth: 7,
-          borderColor: colors.text,
+          borderColor: palette.text,
           alignItems: 'center',
           justifyContent: 'center',
         }}>
@@ -46,7 +47,7 @@ export default function EggScreen() {
       <Pressable accessibilityRole="button" onPress={hatch}>
         <Egg />
       </Pressable>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.eggBody}
       </AppText>
     </Screen>

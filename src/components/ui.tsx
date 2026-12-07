@@ -93,7 +93,7 @@ export function Button({
         styles.button,
         tone === 'primary' && {
           backgroundColor: palette.yellow,
-          borderColor: palette.text,
+          borderColor: colors.text,
           transform: [{ translateY: pressed ? 4 : 0 }],
         },
         tone === 'outline' && {
@@ -132,7 +132,7 @@ export function Card({ children, ink = false }: { children: ReactNode; ink?: boo
 export function FeatherChip({ amount }: { amount: number }) {
   const palette = usePalette();
   return (
-    <View style={[styles.chip, { backgroundColor: palette.yellow, borderColor: palette.text }]}>
+    <View style={[styles.chip, { backgroundColor: palette.yellow, borderColor: colors.text }]}>
       <AppText size={13} weight="label" color={colors.text}>
         +{amount}
       </AppText>
@@ -175,8 +175,8 @@ export function GuiltBanner({ title, detail, action, onAction }: { title: string
           </AppText>
         ) : null}
       </View>
-      <Pressable accessibilityRole="button" onPress={onAction} style={[styles.pill, { borderColor: palette.text, backgroundColor: palette.yellow }]}>
-        <AppText size={15} weight="label">
+      <Pressable accessibilityRole="button" onPress={onAction} style={[styles.pill, { borderColor: colors.text, backgroundColor: palette.yellow }]}>
+        <AppText size={15} weight="label" color={colors.text}>
           {action}
         </AppText>
       </Pressable>

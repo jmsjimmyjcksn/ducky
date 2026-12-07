@@ -7,7 +7,6 @@ import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { dailyNoteForFlock } from '@/notify/flock';
 import { applyDailyNote } from '@/notify/schedule';
-import { colors } from '@/theme/tokens';
 
 export default function NotifyScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -46,7 +45,7 @@ export default function NotifyScreen() {
       <AppText size={28} weight="title">
         {strings.peepTitle}
       </AppText>
-      <AppText color={colors.textSecondary}>{strings.peepBody}</AppText>
+      <AppText muted>{strings.peepBody}</AppText>
     </Screen>
   );
 }

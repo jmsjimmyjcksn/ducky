@@ -4,7 +4,6 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 export default function HatchedScreen() {
   const { repo, refresh } = useData();
@@ -24,7 +23,7 @@ export default function HatchedScreen() {
       <AppText size={48} weight="title" center>
         {strings.hatchedTitle}
       </AppText>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.hatchedBody}
       </AppText>
       <Ducky pose="celebrate" size={260} />

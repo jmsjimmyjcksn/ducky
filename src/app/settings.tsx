@@ -6,7 +6,6 @@ import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { dailyNoteForFlock } from '@/notify/flock';
 import { applyDailyNote } from '@/notify/schedule';
-import { colors } from '@/theme/tokens';
 
 function Row({ label, value, onPress }: { label: string; value?: string; onPress: () => void }) {
   return (
@@ -71,7 +70,7 @@ export default function SettingsScreen() {
         <Row label={strings.exportData} onPress={() => router.push('/privacy')} />
         <Row label={strings.deleteAccount} onPress={() => router.push('/delete')} />
       </Card>
-      <AppText size={12} center color={colors.textSecondary}>
+      <AppText size={12} center muted>
         {strings.about}
       </AppText>
     </Screen>

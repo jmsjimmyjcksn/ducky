@@ -8,7 +8,6 @@ import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { dailyNoteForFlock } from '@/notify/flock';
 import { applyDailyNote } from '@/notify/schedule';
-import { colors } from '@/theme/tokens';
 
 const lengths = [strings.oneWeek, strings.twoWeeks, strings.untilBack] as const;
 
@@ -44,7 +43,7 @@ export default function RestScreen() {
       <AppText size={34} weight="title" center>
         {profile.restMode ? strings.restOn : strings.restMode}
       </AppText>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.restBody}
       </AppText>
       <AppText center>
@@ -58,7 +57,7 @@ export default function RestScreen() {
           <ChoiceChip key={item} label={item} selected={length === item} onPress={() => setLength(item)} />
         ))}
       </View>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.feathersSafe}
       </AppText>
     </Screen>

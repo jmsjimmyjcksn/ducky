@@ -6,7 +6,6 @@ import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { mockExtract } from '@/debrief/extract';
 import { startAppleSpeech } from '@/debrief/speech';
-import { colors } from '@/theme/tokens';
 
 export default function TypeScreen() {
   const { repo, snapshot } = useData();
@@ -31,10 +30,10 @@ export default function TypeScreen() {
       <AppText size={36} weight="title">
         {strings.typeTitle}
       </AppText>
-      <AppText color={colors.textSecondary}>{strings.typeBody}</AppText>
-      <AppText color={colors.textSecondary}>{strings.speechUnavailable}</AppText>
+      <AppText muted>{strings.typeBody}</AppText>
+      <AppText muted>{strings.speechUnavailable}</AppText>
       <Field value={text} onChangeText={setText} placeholder={strings.typePlaceholder} />
-      <AppText size={13} color={colors.textSecondary}>
+      <AppText size={13} muted>
         {strings.mockNote}
       </AppText>
     </Screen>

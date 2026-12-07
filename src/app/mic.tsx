@@ -4,7 +4,6 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 export default function MicScreen() {
   const { repo, refresh } = useData();
@@ -26,7 +25,7 @@ export default function MicScreen() {
         {strings.micTitle}
       </AppText>
       <Ducky pose="listening" size={220} />
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.micBody}
       </AppText>
     </Screen>

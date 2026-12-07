@@ -6,16 +6,16 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ducktin",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFFFFF",
     "ios": {
       "bundleIdentifier": "com.jimmy.ducktin",
-      "userInterfaceStyle": "light",
+      "userInterfaceStyle": "automatic",
       "backgroundColor": "#FFFFFF"
     },
     "android": {
       "package": "com.jimmy.ducktin",
-      "userInterfaceStyle": "light",
+      "userInterfaceStyle": "automatic",
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
         "backgroundColor": "#387FF5",

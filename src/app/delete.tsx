@@ -5,7 +5,6 @@ import { Pressable } from 'react-native';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 export default function DeleteScreen() {
   const { repo, refresh } = useData();
@@ -26,7 +25,7 @@ export default function DeleteScreen() {
                 });
               }}
             />
-            <AppText center color={colors.textSecondary}>
+            <AppText center muted>
               {strings.sameSize}
             </AppText>
           </>
@@ -43,14 +42,14 @@ export default function DeleteScreen() {
       <AppText size={36} weight="title">
         {confirm ? strings.deleteEverything : strings.deleteTitle}
       </AppText>
-      <AppText color={colors.textSecondary}>{confirm ? strings.deleteNow : strings.cannotUndo}</AppText>
+      <AppText muted>{confirm ? strings.deleteNow : strings.cannotUndo}</AppText>
       <Card>
         <AppText weight="label">{strings.whatHappens}</AppText>
         <AppText>{strings.deletePeople}</AppText>
         <AppText>{strings.deleteFeathers}</AppText>
         <AppText>{strings.deleteSub}</AppText>
       </Card>
-      <AppText color={colors.textSecondary}>{strings.exportFirstHint}</AppText>
+      <AppText muted>{strings.exportFirstHint}</AppText>
     </Screen>
   );
 }

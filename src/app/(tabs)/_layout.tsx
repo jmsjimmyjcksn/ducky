@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppText } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { usePalette } from '@/theme/palette';
 import { colors } from '@/theme/tokens';
 
 const tabs = [
@@ -18,6 +19,7 @@ const tabs = [
 function TabBar() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
+  const palette = usePalette();
   const { snapshot } = useData();
   return (
     <View
@@ -25,9 +27,9 @@ function TabBar() {
         flexDirection: 'row',
         alignItems: 'flex-end',
         justifyContent: 'space-around',
-        backgroundColor: colors.surface,
+        backgroundColor: palette.surface,
         borderTopWidth: 1,
-        borderTopColor: colors.yellowDeep,
+        borderTopColor: palette.yellowDeep,
         paddingTop: 8,
         paddingBottom: Math.max(insets.bottom, 10),
         paddingHorizontal: 8,
@@ -64,9 +66,9 @@ function TabBar() {
                     }
                   : undefined
               }>
-              <SymbolView name={tab.icon} size={talk ? 26 : 22} tintColor={colors.text} />
+              <SymbolView name={tab.icon} size={talk ? 26 : 22} tintColor={talk ? colors.text : palette.text} />
             </View>
-            <AppText size={11} weight="label" color={selected ? colors.text : colors.textSecondary}>
+            <AppText size={11} weight="label" color={selected ? palette.text : palette.textSecondary}>
               {tab.label}
             </AppText>
           </Pressable>
