@@ -6,7 +6,6 @@ import { AppText, Button, Card, GuiltBanner, ProgressBar, Screen } from '@/compo
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { awardFeathers } from '@/game/rules';
-import { colors } from '@/theme/tokens';
 
 export default function DuckyScreen() {
   const { snapshot } = useData();
@@ -37,8 +36,8 @@ export default function DuckyScreen() {
           <AppText weight="label">{profile.feathers}</AppText>
         </View>
         <ProgressBar progress={progress.progress} />
-        <AppText color={colors.textSecondary}>{strings.toNext(progress.remaining, progress.level + 1)}</AppText>
-        <AppText color={colors.textSecondary}>
+        <AppText muted>{strings.toNext(progress.remaining, progress.level + 1)}</AppText>
+        <AppText muted>
           {strings.yourStreak}: {profile.streakCount} · {profile.streakFreezes} freezes
         </AppText>
       </Card>

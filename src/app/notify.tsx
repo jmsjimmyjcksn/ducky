@@ -5,13 +5,24 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, FeatherChip, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
+import { dailyNoteForFlock } from '@/notify/flock';
+import { applyDailyNote } from '@/notify/schedule';
 
 export default function NotifyScreen() {
   const { repo, refresh, snapshot } = useData();
   const person = snapshot.people[0];
   const finish = (enabled: boolean) => {
-    void repo.setNotifications(enabled).then(() => {
+    void repo.setNotifications(enabled).then(async () => {
+      await applyDailyNote(
+        dailyNoteForFlock({
+          enabled,
+          resting: snapshot.profile.restMode,
+          people: snapshot.people,
+          quests: snapshot.quests,
+          now: Date.now(),
+          peepBody: strings.peepBody,
+        }),
+      );
       refresh();
       router.replace('/(tabs)/pond');
     });
@@ -34,7 +45,7 @@ export default function NotifyScreen() {
       <AppText size={28} weight="title">
         {strings.peepTitle}
       </AppText>
-      <AppText color={colors.textSecondary}>{strings.peepBody}</AppText>
+      <AppText muted>{strings.peepBody}</AppText>
     </Screen>
   );
 }

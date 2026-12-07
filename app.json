@@ -6,16 +6,16 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ducktin",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFFFFF",
     "ios": {
       "bundleIdentifier": "com.jimmy.ducktin",
-      "userInterfaceStyle": "light",
+      "userInterfaceStyle": "automatic",
       "backgroundColor": "#FFFFFF"
     },
     "android": {
       "package": "com.jimmy.ducktin",
-      "userInterfaceStyle": "light",
+      "userInterfaceStyle": "automatic",
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
         "backgroundColor": "#387FF5",
@@ -41,6 +41,18 @@
         }
       ],
       "expo-sqlite",
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "Ducky only keeps the name you pick. Nothing is posted, and you can type a name instead."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       "expo-sharing",
       [
         "expo-audio",
@@ -48,7 +60,14 @@
           "microphonePermission": "Ducky listens only while you record a debrief. You can type instead."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Ducky listens only while you record a debrief. You can type instead.",
+          "speechRecognitionPermission": "Ducky turns your words into text on this phone. Nothing is sent away. You can type instead."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { strings } from '@/content/strings';
-import { hapticImpact } from '@/motion/useMotion';
+import { hapticImpact, hapticSelection } from '@/motion/useMotion';
 import { usePalette } from '@/theme/palette';
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { ImpactFeedbackStyle } from 'expo-haptics';
@@ -15,19 +15,21 @@ export function AppText({
   weight = 'body',
   color,
   center,
+  muted = false,
 }: {
   children: ReactNode;
   size?: number;
   weight?: 'body' | 'title' | 'label';
   color?: string;
   center?: boolean;
+  muted?: boolean;
 }) {
   const palette = usePalette();
   const family = weight === 'title' ? fonts.anton : weight === 'label' ? fonts.archivoBold : fonts.inter;
   return (
     <Text
       style={{
-        color: color ?? palette.text,
+        color: color ?? (muted ? palette.textSecondary : palette.text),
         fontFamily: family,
         fontSize: size,
         lineHeight: weight === 'title' ? size * 1.05 : size * 1.35,
@@ -91,7 +93,7 @@ export function Button({
         styles.button,
         tone === 'primary' && {
           backgroundColor: palette.yellow,
-          borderColor: palette.text,
+          borderColor: colors.text,
           transform: [{ translateY: pressed ? 4 : 0 }],
         },
         tone === 'outline' && {
@@ -130,7 +132,7 @@ export function Card({ children, ink = false }: { children: ReactNode; ink?: boo
 export function FeatherChip({ amount }: { amount: number }) {
   const palette = usePalette();
   return (
-    <View style={[styles.chip, { backgroundColor: palette.yellow, borderColor: palette.text }]}>
+    <View style={[styles.chip, { backgroundColor: palette.yellow, borderColor: colors.text }]}>
       <AppText size={13} weight="label" color={colors.text}>
         +{amount}
       </AppText>
@@ -144,7 +146,10 @@ export function ChoiceChip({ label, selected, onPress }: { label: string; select
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={() => {
+        void hapticSelection();
+        onPress();
+      }}
       style={[
         styles.choice,
         {
@@ -173,8 +178,8 @@ export function GuiltBanner({ title, detail, action, onAction }: { title: string
           </AppText>
         ) : null}
       </View>
-      <Pressable accessibilityRole="button" onPress={onAction} style={[styles.pill, { borderColor: palette.text, backgroundColor: palette.yellow }]}>
-        <AppText size={15} weight="label">
+      <Pressable accessibilityRole="button" onPress={onAction} style={[styles.pill, { borderColor: colors.text, backgroundColor: palette.yellow }]}>
+        <AppText size={15} weight="label" color={colors.text}>
           {action}
         </AppText>
       </Pressable>

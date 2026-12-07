@@ -6,7 +6,6 @@ import { AppText, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import type { MemoryKind } from '@/data/types';
-import { colors } from '@/theme/tokens';
 
 const sections: { kind: MemoryKind; title: string }[] = [
   { kind: 'family', title: strings.familyPack },
@@ -40,7 +39,7 @@ export default function MemoriesScreen() {
               </AppText>
               {expanded
                 ? rows.map((memory) => (
-                    <AppText key={memory.id} color={colors.textSecondary}>
+                    <AppText key={memory.id} muted>
                       {memory.title}
                     </AppText>
                   ))
@@ -49,13 +48,13 @@ export default function MemoriesScreen() {
           </Pressable>
         );
       })}
-      <AppText size={13} weight="label" color={colors.textSecondary}>
+      <AppText size={13} weight="label" muted>
         {strings.activeQuests} · {strings.openCount(quests.filter((quest) => quest.status === 'open').length)}
       </AppText>
       {quests.map((quest) => (
         <View key={quest.id}>
           <AppText weight="label">{quest.title}</AppText>
-          <AppText size={13} color={colors.textSecondary}>
+          <AppText size={13} muted>
             {quest.status}
           </AppText>
         </View>

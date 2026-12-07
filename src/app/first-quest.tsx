@@ -5,7 +5,6 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Card, FeatherChip, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 export default function FirstQuestScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -38,18 +37,18 @@ export default function FirstQuestScreen() {
         <AppText size={24} weight="title">
           {strings.greatStart}
         </AppText>
-        <AppText color={colors.textSecondary}>{strings.hatchCounts}</AppText>
+        <AppText muted>{strings.hatchCounts}</AppText>
       </Card>
       <Card ink>
-        <AppText size={13} weight="label" color={colors.textSecondary}>
+        <AppText size={13} weight="label" muted>
           {strings.firstQuestLabel}
         </AppText>
         <AppText size={30} weight="title">
           {quest?.title ?? strings.firstQuestTitle(person?.name ?? (profile.pendingName || 'Sam'))}
         </AppText>
-        <AppText color={colors.textSecondary}>{quest?.sourceLine ?? strings.firstQuestDetail}</AppText>
+        <AppText muted>{quest?.sourceLine ?? strings.firstQuestDetail}</AppText>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-          <AppText size={13} color={colors.textSecondary}>
+          <AppText size={13} muted>
             {strings.twoMin}
           </AppText>
           <FeatherChip amount={quest?.feathers ?? 20} />

@@ -50,7 +50,7 @@ export default function TalkScreen() {
       <AppText weight="label" center>
         {strings.tapAndTalk}
       </AppText>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.tapAndTalkDetail}
       </AppText>
     </Screen>

@@ -7,7 +7,6 @@ import { AppText, Button, CopyRow, GuiltBanner, Hearts, Screen } from '@/compone
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { contactLabel, knownDays } from '@/game/rules';
-import { colors } from '@/theme/tokens';
 
 export default function DossierScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -50,7 +49,7 @@ export default function DossierScreen() {
         {person.name}
       </AppText>
       <Hearts count={person.hearts} />
-      <AppText color={colors.textSecondary}>
+      <AppText muted>
         {lexicon.levels[person.hearts - 1]} · {lexicon.affinityName}
       </AppText>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -71,7 +70,7 @@ export default function DossierScreen() {
           />
         </View>
       ) : null}
-      <AppText size={13} weight="label" color={colors.textSecondary}>
+      <AppText size={13} weight="label" muted>
         {strings.zeroBrain} · {strings.tapToCopy}
       </AppText>
       {starters.map((starter) => (

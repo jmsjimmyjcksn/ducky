@@ -1,31 +1,51 @@
+import { ImpactFeedbackStyle } from 'expo-haptics';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Pressable, View } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { hapticImpact } from '@/motion/useMotion';
-import { ImpactFeedbackStyle } from 'expo-haptics';
-import { colors } from '@/theme/tokens';
+import { hapticImpact, useReduceMotion } from '@/motion/useMotion';
+import { usePalette } from '@/theme/palette';
 
 function Egg() {
+  const palette = usePalette();
+  const reduce = useReduceMotion();
+  const [wobble] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduce) {
+      wobble.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(wobble, { toValue: 1, duration: 900, useNativeDriver: true }),
+        Animated.timing(wobble, { toValue: -1, duration: 1800, useNativeDriver: true }),
+        Animated.timing(wobble, { toValue: 0, duration: 900, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduce, wobble]);
+  const rotate = wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-4deg', '4deg'] });
   return (
-    <View style={{ alignItems: 'center', marginTop: 24 }}>
+    <Animated.View style={{ alignItems: 'center', marginTop: 24, transform: [{ rotate }] }}>
       <View
         style={{
           width: 180,
           height: 230,
           borderRadius: 100,
-          backgroundColor: colors.surface,
+          backgroundColor: palette.surface,
           borderWidth: 7,
-          borderColor: colors.text,
+          borderColor: palette.text,
           alignItems: 'center',
           justifyContent: 'center',
         }}>
         <Ducky pose="curious" size={90} />
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -46,7 +66,7 @@ export default function EggScreen() {
       <Pressable accessibilityRole="button" onPress={hatch}>
         <Egg />
       </Pressable>
-      <AppText center color={colors.textSecondary}>
+      <AppText center muted>
         {strings.eggBody}
       </AppText>
     </Screen>

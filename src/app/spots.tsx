@@ -5,7 +5,6 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 export default function SpotsScreen() {
   const { repo, refresh } = useData();
@@ -40,22 +39,22 @@ export default function SpotsScreen() {
       <AppText size={36} weight="title">
         {strings.flockFull}
       </AppText>
-      <AppText color={colors.textSecondary}>{strings.addSpots}</AppText>
+      <AppText muted>{strings.addSpots}</AppText>
       <Card ink>
         <AppText weight="label">
           {strings.monthly} {lexicon.priceMonthly}
         </AppText>
-        <AppText color={colors.textSecondary}>{strings.monthlySub}</AppText>
+        <AppText muted>{strings.monthlySub}</AppText>
       </Card>
       <Card ink>
         <AppText weight="label">
           {strings.packTitle} {lexicon.pricePack}
         </AppText>
-        <AppText color={colors.textSecondary}>{strings.packSub}</AppText>
+        <AppText muted>{strings.packSub}</AppText>
       </Card>
       <AppText>{strings.howItWorks}</AppText>
-      <AppText color={colors.textSecondary}>{note}</AppText>
-      <AppText size={12} color={colors.textSecondary}>
+      <AppText muted>{note}</AppText>
+      <AppText size={12} muted>
         {lexicon.priceNote}
       </AppText>
     </Screen>

@@ -7,7 +7,6 @@ import { Pressable } from 'react-native';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useRepo } from '@/data/provider';
-import { colors } from '@/theme/tokens';
 
 async function shareExport(json: string): Promise<void> {
   if (process.env.EXPO_OS === 'web' && typeof document !== 'undefined') {
@@ -53,13 +52,13 @@ export default function PrivacyScreen() {
       </Card>
       <Card ink>
         <AppText weight="label">{strings.voiceNotes}</AppText>
-        <AppText color={colors.textSecondary}>{strings.voiceWhy}</AppText>
+        <AppText muted>{strings.voiceWhy}</AppText>
         <AppText weight="label">{strings.names}</AppText>
-        <AppText color={colors.textSecondary}>{strings.namesWhy}</AppText>
+        <AppText muted>{strings.namesWhy}</AppText>
         <AppText weight="label">{strings.memories}</AppText>
-        <AppText color={colors.textSecondary}>{strings.memoriesWhy}</AppText>
+        <AppText muted>{strings.memoriesWhy}</AppText>
         <AppText weight="label">{strings.contacts}</AppText>
-        <AppText color={colors.textSecondary}>{strings.contactsWhyShort}</AppText>
+        <AppText muted>{strings.contactsWhyShort}</AppText>
       </Card>
       {note ? <AppText>{note}</AppText> : null}
     </Screen>

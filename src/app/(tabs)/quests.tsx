@@ -6,7 +6,6 @@ import { AppText, Button, Card, FeatherChip, GuiltBanner, Screen } from '@/compo
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { sortQuestsByEase } from '@/game/rules';
-import { colors } from '@/theme/tokens';
 
 export default function QuestsScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -23,7 +22,7 @@ export default function QuestsScreen() {
         <AppText size={28} weight="title" center>
           {strings.restOn}
         </AppText>
-        <AppText center color={colors.textSecondary}>
+        <AppText center muted>
           {strings.restBody}
         </AppText>
       </Screen>
@@ -39,7 +38,7 @@ export default function QuestsScreen() {
         <AppText size={30} weight="title" center>
           {strings.noQuests}
         </AppText>
-        <AppText center color={colors.textSecondary}>
+        <AppText center muted>
           {strings.noQuestsBody}
         </AppText>
       </Screen>
@@ -59,12 +58,12 @@ export default function QuestsScreen() {
         {strings.questsTitle}
       </AppText>
       <GuiltBanner title={strings.savedQuest} action={strings.doIt} onAction={() => finish(first.id)} />
-      <AppText size={13} weight="label" color={colors.textSecondary}>
+      <AppText size={13} weight="label" muted>
         {strings.easiest} · {strings.questCount(open.length)}
       </AppText>
       <Card ink>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <AppText size={13} color={colors.textSecondary}>
+          <AppText size={13} muted>
             {first.energyMinutes} min
           </AppText>
           <FeatherChip amount={first.feathers} />
@@ -72,7 +71,7 @@ export default function QuestsScreen() {
         <AppText size={28} weight="title">
           {first.title}
         </AppText>
-        <AppText color={colors.textSecondary}>{strings.youSaid(first.sourceLine)}</AppText>
+        <AppText muted>{strings.youSaid(first.sourceLine)}</AppText>
         <Button label={strings.iDidIt} onPress={() => finish(first.id)} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>
@@ -86,8 +85,8 @@ export default function QuestsScreen() {
       {rest.map((quest) => (
         <Card key={quest.id} ink>
           <AppText weight="label">{quest.title}</AppText>
-          <AppText color={colors.textSecondary}>{strings.youSaid(quest.sourceLine)}</AppText>
-          <AppText size={13} color={colors.textSecondary}>
+          <AppText muted>{strings.youSaid(quest.sourceLine)}</AppText>
+          <AppText size={13} muted>
             {quest.energyMinutes} min
           </AppText>
         </Card>

@@ -3,16 +3,16 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Ducky } from '@/components/Ducky';
 import { AppText, Button, ProgressBar, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
-import { colors } from '@/theme/tokens';
+import { levelThreshold } from '@/game/rules';
 
 export default function LevelUpScreen() {
   const params = useLocalSearchParams<{ level?: string }>();
   const level = Number(params.level ?? '1');
-  const threshold = (100 * level * (level - 1)) / 2;
+  const threshold = levelThreshold(level);
   return (
     <Screen footer={<Button label={strings.yay} onPress={() => router.back()} />}>
       <Ducky pose="celebrate" size={260} />
-      <AppText size={13} weight="label" color={colors.textSecondary} center>
+      <AppText size={13} weight="label" muted center>
         {strings.newLevel}
       </AppText>
       <AppText size={60} weight="title" center>
@@ -21,7 +21,7 @@ export default function LevelUpScreen() {
       <AppText center>{strings.hitFeathers(threshold)}</AppText>
       <ProgressBar progress={1} />
       {level >= 4 ? (
-        <AppText center color={colors.textSecondary}>
+        <AppText center muted>
           {strings.partyHat}
         </AppText>
       ) : null}
