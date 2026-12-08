@@ -9,6 +9,7 @@ import {
   decorUnlocked,
   magnetActive,
   magnetMinutesLeft,
+  trySpendFeathers,
   magnetUntil,
   MAGNET_MS,
   noteQuestToday,
@@ -57,8 +58,14 @@ test('streak glow-ups land at 7, 30 and 100 and a miss is not a glow', () => {
   assert.equal(streakJustReached(10, 1), null);
 });
 
-test('pond decorations unlock by lifetime Feathers and never by a purchase', () => {
+test('milestone decorations stay available as the alternate unlock', () => {
   assert.deepEqual(decorUnlocked(0).map((item) => item.id), []);
   assert.deepEqual(decorUnlocked(100).map((item) => item.id), ['lily']);
   assert.deepEqual(decorUnlocked(1000).map((item) => item.id), ['lily', 'lotus', 'reeds', 'lantern']);
+});
+
+test('spending Feathers never drops below zero', () => {
+  assert.deepEqual(trySpendFeathers(100, 100), { ok: true, feathers: 0 });
+  assert.deepEqual(trySpendFeathers(40, 100), { ok: false, shortfall: 60 });
+  assert.deepEqual(trySpendFeathers(0, 100), { ok: false, shortfall: 100 });
 });

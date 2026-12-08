@@ -48,7 +48,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts src/data/backup.test.ts src/debrief/capture.test.ts src/fun/rules.test.ts"
+    "test": "node --experimental-strip-types --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts src/data/backup.test.ts src/debrief/capture.test.ts src/fun/rules.test.ts src/fun/config.test.ts"
   },
   "private": true
 }

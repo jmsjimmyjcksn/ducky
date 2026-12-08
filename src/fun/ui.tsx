@@ -5,7 +5,7 @@ import { Animated, Pressable, Share, View } from 'react-native';
 import { Ducky, type DuckyPose } from '@/components/Ducky';
 import { AppText, Button, Card } from '@/components/ui';
 import { funConfig } from '@/fun/config';
-import { decorUnlocked, POND_DECOR } from '@/fun/rules';
+import { decorUnlocked, POND_DECOR, trySpendFeathers } from '@/fun/rules';
 import { playFunSound } from '@/fun/sounds';
 import { hapticImpact, useReduceMotion } from '@/motion/useMotion';
 import { usePalette } from '@/theme/palette';
@@ -206,44 +206,70 @@ export function EggReveal({ ready, onOpen }: { ready: boolean; onOpen: () => voi
   );
 }
 
-export function PondScene({ feathers, resting }: { feathers: number; resting: boolean }) {
+export function PondScene({
+  feathers,
+  resting,
+  ownedIds,
+  onBuy,
+}: {
+  feathers: number;
+  resting: boolean;
+  ownedIds: string[];
+  onBuy: (id: (typeof POND_DECOR)[number]['id']) => void;
+}) {
   const palette = usePalette();
-  const unlocked = funConfig.pondDecor === 'milestones' ? decorUnlocked(feathers) : [];
+  const owned = funConfig.pondDecor === 'milestones' ? decorUnlocked(feathers).map((item) => item.id) : ownedIds;
   const pose: DuckyPose = resting ? 'sleeping' : 'happy';
+  const shown = (id: string) => owned.includes(id);
   return (
     <View style={{ borderRadius: 28, overflow: 'hidden', backgroundColor: palette.surface, borderWidth: 1.5, borderColor: palette.hairline }}>
       <View style={{ height: 168, backgroundColor: palette.blue, opacity: 0.85, justifyContent: 'flex-end' }}>
-        <View style={{ position: 'absolute', left: 24, top: 28, width: 54, height: 16, borderRadius: 10, backgroundColor: colors.yellow, opacity: unlocked.some((item) => item.id === 'lily') ? 1 : 0.25 }} />
-        <View style={{ position: 'absolute', right: 36, top: 48, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.beak, opacity: unlocked.some((item) => item.id === 'lotus') ? 1 : 0.2 }} />
-        <View style={{ position: 'absolute', left: 80, bottom: 36, width: 8, height: 36, borderRadius: 4, backgroundColor: palette.text, opacity: unlocked.some((item) => item.id === 'reeds') ? 0.7 : 0.15 }} />
-        <View style={{ position: 'absolute', right: 28, bottom: 48, width: 14, height: 18, borderRadius: 4, backgroundColor: colors.yellow, opacity: unlocked.some((item) => item.id === 'lantern') ? 1 : 0.2 }} />
+        <View style={{ position: 'absolute', left: 24, top: 28, width: 54, height: 16, borderRadius: 10, backgroundColor: colors.yellow, opacity: shown('lily') ? 1 : 0.25 }} />
+        <View style={{ position: 'absolute', right: 36, top: 48, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.beak, opacity: shown('lotus') ? 1 : 0.2 }} />
+        <View style={{ position: 'absolute', left: 80, bottom: 36, width: 8, height: 36, borderRadius: 4, backgroundColor: palette.text, opacity: shown('reeds') ? 0.7 : 0.15 }} />
+        <View style={{ position: 'absolute', right: 28, bottom: 48, width: 14, height: 18, borderRadius: 4, backgroundColor: colors.yellow, opacity: shown('lantern') ? 1 : 0.2 }} />
         <View style={{ alignItems: 'center', marginBottom: -8 }}>
           <IdleLife still={resting}>
             <Ducky pose={pose} size={120} />
           </IdleLife>
         </View>
       </View>
-      <View style={{ padding: 12, gap: 6 }}>
+      <View style={{ padding: 12, gap: 8 }}>
         <AppText weight="label">Ducky pond</AppText>
         <AppText size={13} muted>
-          {funConfig.pondDecor === 'milestones' ? 'Decorations unlock as you earn Feathers. Nothing is for sale.' : 'Decorations spend Feathers you earned.'}
+          {funConfig.pondDecor === 'milestones'
+            ? 'Decorations unlock as lifetime Feathers grow.'
+            : 'Decorations spend Feathers you earned.'}
         </AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {POND_DECOR.map((item) => {
-            const owned = unlocked.some((decor) => decor.id === item.id);
+        {POND_DECOR.map((item) => {
+          const has = owned.includes(item.id);
+          if (has) {
             return (
-              <AppText key={item.id} size={13} muted={!owned}>
-                {owned ? item.name : `${item.name} · ${item.at}`}
+              <AppText key={item.id} weight="label">
+                {item.name}
               </AppText>
             );
-          })}
-        </View>
-        <UpgradePop
-          name={unlocked.at(-1)?.name ?? POND_DECOR[0].name}
-          play
-          earned={unlocked.length > 0}
-          at={unlocked.at(-1)?.at ?? POND_DECOR[0].at}
-        />
+          }
+          if (funConfig.pondDecor === 'milestones') {
+            return (
+              <AppText key={item.id} size={13} muted>
+                {item.name} · {item.at} Feathers
+              </AppText>
+            );
+          }
+          const spend = trySpendFeathers(feathers, item.at);
+          if (!spend.ok) {
+            return (
+              <View key={item.id} style={{ backgroundColor: palette.amberWash, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 }}>
+                <AppText size={13} weight="label">
+                  {item.name}
+                </AppText>
+                <AppText size={13}>{spend.shortfall} more Feathers</AppText>
+              </View>
+            );
+          }
+          return <Button key={item.id} label={`Place ${item.name}`} tone="outline" onPress={() => onBuy(item.id)} />;
+        })}
       </View>
     </View>
   );

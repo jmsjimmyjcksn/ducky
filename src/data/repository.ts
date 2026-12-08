@@ -3,7 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { buildBackup, serializeBackup, type BackupFile } from '@/data/backup';
 import { dedupeQuests, mergeLore, type LoreFact, type QuestIdea } from '@/debrief/capture';
 import { funConfig } from '@/fun/config';
-import { boostedAmount, chestReady, CHEST_FEATHERS, magnetActive, magnetUntil, noteQuestToday } from '@/fun/rules';
+import { boostedAmount, chestReady, CHEST_FEATHERS, decorCost, magnetActive, magnetUntil, noteQuestToday, POND_DECOR, trySpendFeathers } from '@/fun/rules';
 import type {
   DebriefDraft,
   Duckytin,
@@ -150,13 +150,15 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       boost_kind TEXT,
       quests_today INTEGER NOT NULL DEFAULT 0,
       quests_day TEXT,
-      chest_day TEXT
+      chest_day TEXT,
+      owned_decor TEXT NOT NULL DEFAULT ''
     );
     INSERT OR IGNORE INTO fun (id) VALUES (1);
   `);
   await ensureColumn(db, 'profile', 'lore_ask_day', 'ALTER TABLE profile ADD COLUMN lore_ask_day TEXT');
   await ensureColumn(db, 'memories', 'source', "ALTER TABLE memories ADD COLUMN source TEXT NOT NULL DEFAULT 'note'");
   await ensureColumn(db, 'memories', 'about_date', 'ALTER TABLE memories ADD COLUMN about_date TEXT');
+  await ensureColumn(db, 'fun', 'owned_decor', "ALTER TABLE fun ADD COLUMN owned_decor TEXT NOT NULL DEFAULT ''");
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS draft (
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -526,14 +528,31 @@ export class Repository {
       quests_today: number;
       quests_day: string | null;
       chest_day: string | null;
-    }>('SELECT boost_until, boost_kind, quests_today, quests_day, chest_day FROM fun WHERE id = 1');
+      owned_decor: string | null;
+    }>('SELECT boost_until, boost_kind, quests_today, quests_day, chest_day, owned_decor FROM fun WHERE id = 1');
     return {
       boostUntil: row?.boost_until ?? null,
       boostKind: row?.boost_kind ?? null,
       questsToday: row?.quests_today ?? 0,
       questsDay: row?.quests_day ?? null,
       chestDay: row?.chest_day ?? null,
+      ownedDecor: (row?.owned_decor ?? '').split(',').filter((id) => id.length > 0),
     };
+  }
+
+  async buyDecor(id: (typeof POND_DECOR)[number]['id']) {
+    const profile = await this.getProfile();
+    const fun = await this.getFun();
+    if (fun.ownedDecor.includes(id)) {
+      return { ok: true as const, feathers: profile.feathers };
+    }
+    const spent = trySpendFeathers(profile.feathers, decorCost(id));
+    if (!spent.ok) {
+      return spent;
+    }
+    await this.db.runAsync('UPDATE profile SET feathers = ? WHERE id = 1', spent.feathers);
+    await this.db.runAsync('UPDATE fun SET owned_decor = ? WHERE id = 1', [...fun.ownedDecor, id].join(','));
+    return { ok: true as const, feathers: spent.feathers };
   }
 
   private async boostAmount(base: number) {

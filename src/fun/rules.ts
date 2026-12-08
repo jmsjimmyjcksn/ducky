@@ -75,3 +75,13 @@ export function decorUnlocked(lifetimeFeathers: number): (typeof POND_DECOR)[num
 export function decorCost(id: (typeof POND_DECOR)[number]['id']): number {
   return POND_DECOR.find((item) => item.id === id)?.at ?? 0;
 }
+
+/** Spend earned Feathers. The balance never goes below zero. */
+export function trySpendFeathers(balance: number, cost: number): { ok: true; feathers: number } | { ok: false; shortfall: number } {
+  const safe = Math.max(0, Math.floor(balance));
+  const price = Math.max(0, Math.floor(cost));
+  if (safe < price) {
+    return { ok: false, shortfall: price - safe };
+  }
+  return { ok: true, feathers: safe - price };
+}

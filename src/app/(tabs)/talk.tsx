@@ -5,6 +5,7 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { TAB_LABELS } from '@/fun/config';
 import { colors } from '@/theme/tokens';
 
 export default function TalkScreen() {
@@ -21,7 +22,7 @@ export default function TalkScreen() {
       tabbed
       footer={<Button label={strings.typeInstead} tone="ghost" onPress={() => router.push('/voice/type')} />}>
       <AppText weight="label" center>
-        {lexicon.talkTitle}
+        {TAB_LABELS.debrief}
       </AppText>
       <AppText size={40} weight="title" center>
         {lexicon.talkPrompt}
@@ -30,7 +31,7 @@ export default function TalkScreen() {
       <View style={{ alignItems: 'center' }}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={strings.tapAndTalk}
+          accessibilityLabel={TAB_LABELS.debrief}
           onPress={openMic}
           style={{
             width: 132,
@@ -43,7 +44,7 @@ export default function TalkScreen() {
             justifyContent: 'center',
           }}>
           <AppText weight="label" color={colors.text}>
-            {strings.talkTab}
+            {TAB_LABELS.debrief}
           </AppText>
         </Pressable>
       </View>
