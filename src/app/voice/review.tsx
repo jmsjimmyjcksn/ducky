@@ -3,14 +3,14 @@ import { useState } from 'react';
 
 import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Card, Field, Screen } from '@/components/ui';
-import { lexicon, strings } from '@/content/strings';
+import { lexicon, loreLabels, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import type { DebriefDraft } from '@/data/types';
 
 export default function ReviewScreen() {
   const { repo, refresh, snapshot } = useData();
-  const initial = snapshot.draft;
-  const [draft, setDraft] = useState<DebriefDraft | null>(initial);
+  const [edited, setDraft] = useState<DebriefDraft | null>(null);
+  const draft = edited ?? snapshot.draft;
   if (!draft) {
     return (
       <Screen footer={<Button label={strings.talkTo} onPress={() => router.replace('/(tabs)/talk')} />}>
@@ -18,7 +18,7 @@ export default function ReviewScreen() {
       </Screen>
     );
   }
-  const memory = draft.memories[0];
+  const groups = draft.captures?.length ? draft.captures : [draft];
   return (
     <Screen
       footer={
@@ -27,6 +27,19 @@ export default function ReviewScreen() {
           onPress={() => {
             void repo.saveDebrief(draft).then((award) => {
               refresh();
+              if (award.followUps.length > 0 && !snapshot.profile.restMode) {
+                router.replace({
+                  pathname: '/followup',
+                  params: {
+                    personId: award.personId,
+                    q: JSON.stringify(award.followUps),
+                    feathers: String(award.feathers),
+                    level: String(award.level),
+                    up: award.leveledUp ? '1' : '0',
+                  },
+                });
+                return;
+              }
               if (award.leveledUp) {
                 router.replace(`/level-up?level=${award.level}`);
                 return;
@@ -46,30 +59,45 @@ export default function ReviewScreen() {
         <AppText size={13} muted>
           {strings.youTalkedTo}
         </AppText>
-        <Field value={draft.personName} onChangeText={(personName) => setDraft({ ...draft, personName, personId: null })} />
-        <AppText size={13}>{draft.personId ? strings.matched : strings.newPerson}</AppText>
-      </Card>
-      <Card>
-        <AppText size={13} weight="label" muted>
-          {memory?.kind === 'preference' ? strings.orderLikes : memory?.kind === 'milestone' ? strings.milestone : strings.familyPack}
-        </AppText>
         <Field
-          value={memory?.title ?? ''}
-          onChangeText={(title) =>
+          value={draft.personName}
+          onChangeText={(personName) =>
             setDraft({
               ...draft,
-              memories: [{ kind: memory?.kind ?? 'milestone', title, detail: title }],
+              personName,
+              personId: null,
+              captures: draft.captures.map((group, index) => (index === 0 ? { ...group, personName, personId: null } : group)),
             })
           }
         />
+        <AppText size={13}>{draft.personId ? strings.matched : strings.newPerson}</AppText>
       </Card>
-      <Card ink>
-        <AppText size={13} weight="label">
-          {strings.newQuest} · {strings.due48}
-        </AppText>
-        <Field value={draft.questTitle} onChangeText={(questTitle) => setDraft({ ...draft, questTitle })} />
-        <AppText muted>{strings.youSaid(draft.questSource)}</AppText>
-      </Card>
+      {groups.map((group) => (
+        <Card key={group.personName}>
+          <AppText weight="label">{group.personName}</AppText>
+          {group.memories.map((memory) => (
+            <AppText key={`${memory.kind}-${memory.title}`} muted>
+              {loreLabels[memory.kind] ?? memory.kind}: {memory.title}
+            </AppText>
+          ))}
+          {group.quests.map((quest) => (
+            <AppText key={quest.title}>
+              {quest.title}
+              {quest.dueAt ? ` · ${strings.dueOn(quest.dueAt)}` : ''}
+            </AppText>
+          ))}
+        </Card>
+      ))}
+      {draft.followUps.length > 0 ? (
+        <Card ink>
+          <AppText size={13} weight="label" muted>
+            {strings.followTitle}
+          </AppText>
+          {draft.followUps.map((question) => (
+            <AppText key={question}>{question}</AppText>
+          ))}
+        </Card>
+      ) : null}
       <AppText size={13} muted>
         {strings.mockNote}
       </AppText>

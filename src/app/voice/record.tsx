@@ -22,7 +22,7 @@ function clock(total: number): string {
 export default function RecordScreen() {
   const palette = usePalette();
   const reduce = useReduceMotion();
-  const { repo, snapshot } = useData();
+  const { repo, refresh, snapshot } = useData();
   const [seconds, setSeconds] = useState(0);
   const [speechOn, setSpeechOn] = useState(false);
   const sessionRef = useRef<SpeechSession | null>(null);
@@ -68,6 +68,7 @@ export default function RecordScreen() {
                 snapshot.people.map((person) => ({ id: person.id, name: person.name })),
               );
               await repo.setDraft(draft);
+              refresh();
               router.replace('/voice/review');
             })();
           }}

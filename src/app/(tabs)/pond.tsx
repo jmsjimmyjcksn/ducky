@@ -6,6 +6,7 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Card, ChoiceChip, FeatherChip, GuiltBanner, Hearts, Screen, SpotDots } from '@/components/ui';
 import { groups, lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { pondNudge } from '@/debrief/capture';
 import { contactLabel, dayKey, spotLimit } from '@/game/rules';
 import { usePalette } from '@/theme/palette';
 
@@ -16,6 +17,7 @@ export default function PondScreen() {
   const people = snapshot.people;
   const [filter, setFilter] = useState<(typeof groups)[number]>('All Friends');
   const [now] = useState(() => Date.now());
+  const [today] = useState(() => dayKey(new Date()));
   const shown = people.filter((person) => {
     if (filter === 'All Friends') {
       return true;
@@ -30,6 +32,15 @@ export default function PondScreen() {
   });
   const limit = spotLimit({ plan: profile.plan, packSpots: profile.packSpots, monthlyBonuses: profile.monthlyBonuses });
   const drifting = people.find((person) => contactLabel(person.lastContactAt, now).drifting);
+  const nudge = pondNudge({
+    resting: profile.restMode,
+    askedToday: profile.loreAskDay === today,
+    people: people.map((person) => ({
+      id: person.id,
+      name: person.name,
+      lore: snapshot.memories.filter((memory) => memory.duckytinId === person.id),
+    })),
+  });
   return (
     <Screen
       tabbed
@@ -72,6 +83,19 @@ export default function PondScreen() {
           <SpotDots used={people.length} total={limit} />
         </View>
       </View>
+      {nudge ? (
+        <GuiltBanner
+          title={strings.pondAsk(nudge.name.split(' ')[0] ?? nudge.name)}
+          detail={nudge.question}
+          action={strings.tellDucky}
+          onAction={() => {
+            void repo.setLoreAskDay(today).then(() => {
+              refresh();
+              router.push({ pathname: '/followup', params: { personId: nudge.personId, q: JSON.stringify([nudge.question]) } });
+            });
+          }}
+        />
+      ) : null}
       {drifting ? (
         <GuiltBanner
           title={strings.missesYou(drifting.name)}

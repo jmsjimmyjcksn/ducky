@@ -1,30 +1,51 @@
-import type { DebriefDraft, MemoryKind } from '@/data/types';
-import { strings } from '@/content/strings';
+import type { DebriefDraft } from '@/data/types';
+import { captureDuckytin, type PersonCapture } from '@/debrief/capture';
 
 export type KnownPerson = { id: string; name: string };
 
+function toCapture(group: PersonCapture): DebriefDraft['captures'][number] {
+  return {
+    personId: group.personId,
+    personName: group.personName,
+    memories: group.lore.map((item) => ({
+      kind: item.kind,
+      title: item.title,
+      detail: item.detail,
+      source: item.source,
+      aboutDate: item.aboutDate,
+    })),
+    quests: group.quests.map((quest) => ({
+      title: quest.title,
+      sourceLine: quest.sourceLine,
+      energyMinutes: quest.energyMinutes,
+      dueAt: quest.dueAt,
+    })),
+    followUps: group.followUps,
+  };
+}
+
 /**
- * Local stand-in for the approved Debrief extractor.
- * No network call and no provider key. Swap this function for a real one later.
+ * On-device stand-in for the Debrief extractor. No network and no provider key.
+ *
+ * A real model plugs in here. Replace the `captureDuckytin` call with a model
+ * that returns the same lore, quests, and follow-up questions. Keep
+ * `captureDuckytin` as the fallback when the model is offline or still unapproved.
  */
-export function mockExtract(transcript: string, people: KnownPerson[]): DebriefDraft {
+export function mockExtract(transcript: string, people: KnownPerson[], now = new Date()): DebriefDraft {
   const text = transcript.trim();
-  const match = people.find((person) => {
-    const first = person.name.split(' ')[0]?.toLowerCase() ?? '';
-    return first.length > 1 && text.toLowerCase().includes(first);
-  });
-  const guessed = text.split(/\s+/).find((word) => word.length > 1) ?? 'Someone';
-  const cleaned = guessed.replace(/[^a-zA-Z]/g, '');
-  const personName = match?.name ?? (cleaned || 'Someone');
-  const sentence = text || 'A moment worth keeping';
-  const kind: MemoryKind = /trip|camp|visit|going/i.test(text) ? 'milestone' : /like|love|order|coffee|food/i.test(text) ? 'preference' : 'family';
+  const groups = captureDuckytin({ text, source: 'debrief', people, now }).map(toCapture);
+  const primary = [...groups].sort((a, b) => b.memories.length - a.memories.length)[0];
+  const quest = primary?.quests[0];
   return {
     transcript: text,
-    personId: match?.id ?? null,
-    personName,
-    memories: [{ kind, title: sentence.slice(0, 80), detail: sentence }],
-    questTitle: strings.followUp(personName),
-    questSource: sentence.slice(0, 80),
-    energyMinutes: 2,
+    personId: primary?.personId ?? null,
+    personName: primary?.personName ?? 'Someone',
+    memories: primary?.memories ?? [],
+    quests: primary?.quests ?? [],
+    followUps: primary?.followUps ?? [],
+    questTitle: quest?.title ?? '',
+    questSource: quest?.sourceLine ?? text.slice(0, 80),
+    energyMinutes: quest?.energyMinutes ?? 2,
+    captures: groups,
   };
 }

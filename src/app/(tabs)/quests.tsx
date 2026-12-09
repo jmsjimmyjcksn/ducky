@@ -72,6 +72,7 @@ export default function QuestsScreen() {
           {first.title}
         </AppText>
         <AppText muted>{strings.youSaid(first.sourceLine)}</AppText>
+        {first.dueAt ? <AppText size={13} muted>{strings.dueOn(first.dueAt.slice(0, 10))}</AppText> : null}
         <Button label={strings.iDidIt} onPress={() => finish(first.id)} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <View style={{ flex: 1 }}>

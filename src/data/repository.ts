@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { buildBackup, serializeBackup, type BackupFile } from '@/data/backup';
+import { dedupeQuests, mergeLore, type LoreFact, type QuestIdea } from '@/debrief/capture';
 import type {
   DebriefDraft,
   Duckytin,
@@ -39,6 +40,7 @@ type ProfileRow = {
   party_hat: number;
   look: string;
   gift_claimed: number;
+  lore_ask_day: string | null;
 };
 
 function createId(): string {
@@ -66,7 +68,15 @@ function mapProfile(row: ProfileRow): Profile {
     partyHat: row.party_hat === 1,
     look: row.look,
     giftClaimed: row.gift_claimed === 1,
+    loreAskDay: row.lore_ask_day,
   };
+}
+
+async function ensureColumn(db: SQLiteDatabase, table: string, column: string, statement: string) {
+  const rows = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+  if (!rows.some((row) => row.name === column)) {
+    await db.execAsync(statement);
+  }
 }
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
@@ -92,7 +102,8 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       monthly_bonuses INTEGER NOT NULL DEFAULT 0,
       party_hat INTEGER NOT NULL DEFAULT 0,
       look TEXT NOT NULL DEFAULT 'none',
-      gift_claimed INTEGER NOT NULL DEFAULT 0
+      gift_claimed INTEGER NOT NULL DEFAULT 0,
+      lore_ask_day TEXT
     );
     INSERT OR IGNORE INTO profile (id) VALUES (1);
     CREATE TABLE IF NOT EXISTS duckytins (
@@ -111,7 +122,9 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       kind TEXT NOT NULL,
       title TEXT NOT NULL,
       detail TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'note',
+      about_date TEXT
     );
     CREATE TABLE IF NOT EXISTS quests (
       id TEXT PRIMARY KEY,
@@ -129,6 +142,11 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       duckytin_id TEXT NOT NULL,
       text TEXT NOT NULL
     );
+  `);
+  await ensureColumn(db, 'profile', 'lore_ask_day', 'ALTER TABLE profile ADD COLUMN lore_ask_day TEXT');
+  await ensureColumn(db, 'memories', 'source', "ALTER TABLE memories ADD COLUMN source TEXT NOT NULL DEFAULT 'note'");
+  await ensureColumn(db, 'memories', 'about_date', 'ALTER TABLE memories ADD COLUMN about_date TEXT');
+  await db.execAsync(`
     CREATE TABLE IF NOT EXISTS draft (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       payload TEXT NOT NULL
@@ -256,7 +274,7 @@ export class Repository {
 
   async listMemories(personId: string) {
     return await this.db.getAllAsync<Memory>(
-      `SELECT id, duckytin_id as duckytinId, kind, title, detail, created_at as createdAt
+      `SELECT id, duckytin_id as duckytinId, kind, title, detail, COALESCE(source, 'note') as source, about_date as aboutDate, created_at as createdAt
        FROM memories WHERE duckytin_id = ? ORDER BY created_at DESC`,
       personId,
     );
@@ -264,7 +282,7 @@ export class Repository {
 
   async listAllMemories() {
     return await this.db.getAllAsync<Memory>(
-      `SELECT id, duckytin_id as duckytinId, kind, title, detail, created_at as createdAt
+      `SELECT id, duckytin_id as duckytinId, kind, title, detail, COALESCE(source, 'note') as source, about_date as aboutDate, created_at as createdAt
        FROM memories ORDER BY created_at DESC`,
     );
   }
@@ -377,52 +395,124 @@ export class Repository {
     await this.db.runAsync('DELETE FROM draft WHERE id = 1');
   }
 
-  async saveDebrief(draft: DebriefDraft) {
-    let personId = draft.personId;
-    if (!personId || !await this.getPerson(personId)) {
+  async saveCaptured(group: {
+    personId: string | null;
+    personName: string;
+    memories: { kind: Memory['kind']; title: string; detail: string; source: string; aboutDate: string | null }[];
+    quests: { title: string; sourceLine: string; energyMinutes: number; dueAt: string | null }[];
+  }) {
+    let personId = group.personId;
+    if (!personId || !(await this.getPerson(personId))) {
       const people = await this.listPeople();
-      const existing = people.find((person) => person.name.toLowerCase() === draft.personName.trim().toLowerCase());
-      personId = existing?.id ?? await this.insertPerson(draft.personName.trim() || 'Someone', 'Friend');
+      const existing = people.find((person) => person.name.toLowerCase() === group.personName.trim().toLowerCase());
+      personId = existing?.id ?? (await this.insertPerson(group.personName.trim() || 'Someone', 'Friend'));
     }
     const now = new Date().toISOString();
-    for (const memory of draft.memories) {
+    const existing = await this.listMemories(personId);
+    const stored: (LoreFact & { id?: string; createdAt?: string })[] = existing.map((memory) => ({
+      id: memory.id,
+      kind: memory.kind,
+      title: memory.title,
+      detail: memory.detail,
+      source: memory.source,
+      aboutDate: memory.aboutDate,
+      createdAt: memory.createdAt,
+    }));
+    const merged = mergeLore(stored, group.memories);
+    await this.db.runAsync('DELETE FROM memories WHERE duckytin_id = ?', personId);
+    for (const item of merged) {
+      const kept = item as LoreFact & { id?: string; createdAt?: string };
       await this.db.runAsync(
-        'INSERT INTO memories (id, duckytin_id, kind, title, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-        createId(),
+        `INSERT INTO memories (id, duckytin_id, kind, title, detail, source, about_date, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        kept.id ?? createId(),
         personId,
-        memory.kind,
-        memory.title,
-        memory.detail,
-        now,
+        item.kind,
+        item.title,
+        item.detail,
+        item.source || 'note',
+        item.aboutDate,
+        kept.createdAt ?? now,
       );
     }
-    if (draft.questTitle.trim()) {
-      const due = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+    const open = (await this.listQuests(personId)).filter((quest) => quest.status === 'open').map((quest) => quest.title);
+    const ideas: QuestIdea[] = group.quests.map((quest) => ({
+      title: quest.title,
+      sourceLine: quest.sourceLine,
+      energyMinutes: quest.energyMinutes,
+      dueAt: quest.dueAt,
+      feathers: featherAwards.quest,
+    }));
+    for (const quest of dedupeQuests(ideas, open)) {
+      if (!quest.title.trim()) {
+        continue;
+      }
       await this.db.runAsync(
         `INSERT INTO quests (id, duckytin_id, title, source_line, energy_minutes, status, feathers, due_at, created_at)
          VALUES (?, ?, ?, ?, ?, 'open', ?, ?, ?)`,
         createId(),
         personId,
-        draft.questTitle.trim(),
-        draft.questSource,
-        draft.energyMinutes,
-        featherAwards.quest,
-        due,
+        quest.title.trim(),
+        quest.sourceLine,
+        quest.energyMinutes,
+        quest.feathers,
+        quest.dueAt,
         now,
       );
     }
+    return personId;
+  }
+
+  async saveDebrief(draft: DebriefDraft) {
+    const groups = draft.captures?.length
+      ? draft.captures
+      : [
+          {
+            personId: draft.personId,
+            personName: draft.personName,
+            memories: draft.memories,
+            quests: draft.quests?.length
+              ? draft.quests
+              : draft.questTitle.trim()
+                ? [{ title: draft.questTitle, sourceLine: draft.questSource, energyMinutes: draft.energyMinutes, dueAt: null }]
+                : [],
+            followUps: draft.followUps ?? [],
+          },
+        ];
+    let personId = draft.personId;
+    for (const group of groups) {
+      const saved = await this.saveCaptured(group);
+      if (!personId || group.personName.toLowerCase() === draft.personName.toLowerCase()) {
+        personId = saved;
+      }
+    }
+    personId = personId ?? (await this.saveCaptured(groups[0] ?? { personId: null, personName: draft.personName, memories: [], quests: [] }));
     await this.db.runAsync('DELETE FROM starters WHERE duckytin_id = ?', personId);
     const lines = draft.memories.slice(0, 2).map((memory) => memory.title);
     const starters = [...lines, `Coffee with ${draft.personName} soon?`].slice(0, 3);
     for (const text of starters) {
-      await this.db.runAsync('INSERT INTO starters (id, duckytin_id, text) VALUES (?, ?, ?)', createId(), personId, text);
+      if (text.trim()) {
+        await this.db.runAsync('INSERT INTO starters (id, duckytin_id, text) VALUES (?, ?, ?)', createId(), personId, text);
+      }
     }
     await this.noteContact(personId);
     await this.touchStreak();
     const latest = await this.getProfile();
     const award = await this.saveFeathers(awardFeathers(latest.feathers, featherAwards.debrief));
     await this.clearDraft();
-    return award;
+    return { ...award, personId, followUps: draft.followUps ?? [] };
+  }
+
+  async updateMemory(id: string, title: string, detail: string) {
+    await this.db.runAsync('UPDATE memories SET title = ?, detail = ? WHERE id = ?', title.trim(), detail.trim(), id);
+  }
+
+  async deleteMemory(id: string) {
+    await this.db.runAsync('DELETE FROM memories WHERE id = ?', id);
+  }
+
+  async setLoreAskDay(day: string) {
+    await this.db.runAsync('UPDATE profile SET lore_ask_day = ? WHERE id = 1', day);
   }
 
   async setNotifications(enabled: boolean) {
@@ -483,8 +573,8 @@ export class Repository {
         `INSERT INTO profile (
            id, stage, onboarded, feathers, streak_count, streak_freezes, last_action_day, rest_mode,
            notifications, mic_asked, ring_progress, spark_day, pending_name, pending_group, plan,
-           pack_spots, monthly_bonuses, party_hat, look, gift_claimed
-         ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           pack_spots, monthly_bonuses, party_hat, look, gift_claimed, lore_ask_day
+         ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         profile.stage,
         profile.onboarded ? 1 : 0,
         profile.feathers,
@@ -504,6 +594,7 @@ export class Repository {
         profile.partyHat ? 1 : 0,
         profile.look,
         profile.giftClaimed ? 1 : 0,
+        profile.loreAskDay,
       );
       for (const person of file.duckytins) {
         await this.db.runAsync(
@@ -521,12 +612,14 @@ export class Repository {
       }
       for (const memory of file.memories) {
         await this.db.runAsync(
-          `INSERT INTO memories (id, duckytin_id, kind, title, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO memories (id, duckytin_id, kind, title, detail, source, about_date, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           memory.id,
           memory.duckytinId,
           memory.kind,
           memory.title,
           memory.detail,
+          memory.source || 'note',
+          memory.aboutDate,
           memory.createdAt,
         );
       }
