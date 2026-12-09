@@ -42,7 +42,7 @@ export default function ContactsScreen() {
           <Button label={strings.notNow} tone="ghost" onPress={() => router.back()} />
         </>
       }>
-      <Ducky pose="curious" size={120} />
+      <Ducky pose="happy" size={140} />
       <AppText size={34} weight="title">
         {strings.contactsTitle}
       </AppText>

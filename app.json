@@ -1,6 +1,7 @@
 {
   "expo": {
     "name": "Ducktin",
+    "owner": "jimmytin",
     "slug": "ducktin",
     "version": "0.1.0",
     "orientation": "portrait",

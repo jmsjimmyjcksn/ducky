@@ -16,7 +16,7 @@ export default function ClosetScreen() {
       <AppText size={32} weight="title">
         {strings.closet}
       </AppText>
-      <Ducky pose={profile.look === 'party' ? 'celebrate' : 'happy'} size={220} />
+      <Ducky pose="happy" size={220} />
       <AppText center muted>
         Just for fun. It never changes your Feathers.
       </AppText>

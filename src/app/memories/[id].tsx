@@ -1,46 +1,42 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable } from 'react-native';
 
 import { AppText, Button, Card, Screen } from '@/components/ui';
-import { strings } from '@/content/strings';
+import { loreLabels, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import type { MemoryKind } from '@/data/types';
-
-const sections: { kind: MemoryKind; title: string }[] = [
-  { kind: 'family', title: strings.familyPack },
-  { kind: 'preference', title: strings.preferences },
-  { kind: 'milestone', title: strings.milestones },
-];
+import type { LoreKind } from '@/data/types';
 
 export default function MemoriesScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { snapshot } = useData();
   const person = id ? snapshot.people.find((item) => item.id === id) ?? null : null;
   const memories = id ? snapshot.memories.filter((memory) => memory.duckytinId === id) : [];
-  const quests = id ? snapshot.quests.filter((quest) => quest.duckytinId === id) : [];
-  const [open, setOpen] = useState<MemoryKind>('family');
+  const kinds = [...new Set(memories.map((memory) => memory.kind))];
+  const [open, setOpen] = useState<LoreKind | null>(kinds[0] ?? null);
   return (
     <Screen footer={person ? <Button label={strings.tellAbout(person.name)} onPress={() => router.push('/(tabs)/talk')} /> : undefined}>
-      <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}>
         <AppText weight="label">Back</AppText>
       </Pressable>
       <AppText size={28} weight="title">
-        {person ? `${person.name}` : strings.memories}
+        {person ? `${person.name} · ${strings.loreTitle}` : strings.loreTitle}
       </AppText>
-      {sections.map((section) => {
-        const rows = memories.filter((memory) => memory.kind === section.kind);
-        const expanded = open === section.kind;
+      {memories.length === 0 ? <AppText muted>{strings.loreEmpty}</AppText> : null}
+      {kinds.map((kind) => {
+        const rows = memories.filter((memory) => memory.kind === kind);
+        const expanded = open === kind;
         return (
-          <Pressable key={section.kind} accessibilityRole="button" onPress={() => setOpen(section.kind)}>
+          <Pressable key={kind} accessibilityRole="button" onPress={() => setOpen(kind)}>
             <Card ink>
               <AppText weight="label">
-                {section.title} · {rows.length}
+                {loreLabels[kind] ?? kind} · {rows.length}
               </AppText>
               {expanded
                 ? rows.map((memory) => (
                     <AppText key={memory.id} muted>
                       {memory.title}
+                      {memory.aboutDate ? ` · ${memory.aboutDate}` : ''}
                     </AppText>
                   ))
                 : null}
@@ -48,17 +44,6 @@ export default function MemoriesScreen() {
           </Pressable>
         );
       })}
-      <AppText size={13} weight="label" muted>
-        {strings.activeQuests} · {strings.openCount(quests.filter((quest) => quest.status === 'open').length)}
-      </AppText>
-      {quests.map((quest) => (
-        <View key={quest.id}>
-          <AppText weight="label">{quest.title}</AppText>
-          <AppText size={13} muted>
-            {quest.status}
-          </AppText>
-        </View>
-      ))}
     </Screen>
   );
 }

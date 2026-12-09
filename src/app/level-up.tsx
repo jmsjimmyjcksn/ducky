@@ -11,7 +11,7 @@ export default function LevelUpScreen() {
   const threshold = levelThreshold(level);
   return (
     <Screen footer={<Button label={strings.yay} onPress={() => router.back()} />}>
-      <Ducky pose="celebrate" size={260} />
+      <Ducky pose="levelup" size={280} />
       <AppText size={13} weight="label" muted center>
         {strings.newLevel}
       </AppText>

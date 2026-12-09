@@ -26,7 +26,7 @@ export default function HatchedScreen() {
       <AppText center muted>
         {strings.hatchedBody}
       </AppText>
-      <Ducky pose="celebrate" size={260} />
+      <Ducky pose="quack" size={240} />
     </Screen>
   );
 }

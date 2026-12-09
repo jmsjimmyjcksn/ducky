@@ -1,17 +1,15 @@
 import { ImpactFeedbackStyle } from 'expo-haptics';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Animated, Pressable } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { hapticImpact, useReduceMotion } from '@/motion/useMotion';
-import { usePalette } from '@/theme/palette';
 
 function Egg() {
-  const palette = usePalette();
   const reduce = useReduceMotion();
   const [wobble] = useState(() => new Animated.Value(0));
   useEffect(() => {
@@ -29,22 +27,10 @@ function Egg() {
     loop.start();
     return () => loop.stop();
   }, [reduce, wobble]);
-  const rotate = wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-4deg', '4deg'] });
+  const rotate = wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-3deg', '3deg'] });
   return (
-    <Animated.View style={{ alignItems: 'center', marginTop: 24, transform: [{ rotate }] }}>
-      <View
-        style={{
-          width: 180,
-          height: 230,
-          borderRadius: 100,
-          backgroundColor: palette.surface,
-          borderWidth: 7,
-          borderColor: palette.text,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Ducky pose="curious" size={90} />
-      </View>
+    <Animated.View style={{ alignItems: 'center', marginTop: 8, transform: [{ rotate }] }}>
+      <Ducky pose="hatching" size={280} />
     </Animated.View>
   );
 }

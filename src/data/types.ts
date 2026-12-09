@@ -22,6 +22,7 @@ export type Profile = {
   partyHat: boolean;
   look: string;
   giftClaimed: boolean;
+  loreAskDay: string | null;
 };
 
 export type Duckytin = {
@@ -35,14 +36,31 @@ export type Duckytin = {
   createdAt: string;
 };
 
-export type MemoryKind = 'family' | 'preference' | 'milestone';
+export type LoreKind =
+  | 'birthday'
+  | 'like'
+  | 'dislike'
+  | 'family'
+  | 'pet'
+  | 'work'
+  | 'event'
+  | 'worry'
+  | 'win'
+  | 'joke'
+  | 'preference'
+  | 'note'
+  | 'milestone';
+
+export type MemoryKind = LoreKind;
 
 export type Memory = {
   id: string;
   duckytinId: string;
-  kind: MemoryKind;
+  kind: LoreKind;
   title: string;
   detail: string;
+  source: string;
+  aboutDate: string | null;
   createdAt: string;
 };
 
@@ -64,12 +82,18 @@ export type Starter = {
   text: string;
 };
 
-export type DebriefDraft = {
-  transcript: string;
+export type DebriefCapture = {
   personId: string | null;
   personName: string;
-  memories: { kind: MemoryKind; title: string; detail: string }[];
+  memories: { kind: LoreKind; title: string; detail: string; source: string; aboutDate: string | null }[];
+  quests: { title: string; sourceLine: string; energyMinutes: number; dueAt: string | null }[];
+  followUps: string[];
+};
+
+export type DebriefDraft = DebriefCapture & {
+  transcript: string;
   questTitle: string;
   questSource: string;
   energyMinutes: number;
+  captures: DebriefCapture[];
 };

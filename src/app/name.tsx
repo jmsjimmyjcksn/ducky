@@ -34,7 +34,7 @@ export default function NameScreen() {
           <ChoiceChip key={suggestion} label={suggestion} selected={name === suggestion} onPress={() => setName(suggestion)} />
         ))}
       </View>
-      <Ducky pose="curious" size={160} />
+      <Ducky pose="quack" size={180} />
     </Screen>
   );
 }

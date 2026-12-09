@@ -3,15 +3,19 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
-import { AppText, Button, CopyRow, GuiltBanner, Hearts, Screen } from '@/components/ui';
-import { lexicon, strings } from '@/content/strings';
+import { AppText, Button, Card, CopyRow, Field, GuiltBanner, Hearts, Screen } from '@/components/ui';
+import { lexicon, loreLabels, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { captureDuckytin } from '@/debrief/capture';
 import { contactLabel, knownDays } from '@/game/rules';
 
 export default function DossierScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { repo, refresh, snapshot } = useData();
   const [now] = useState(() => Date.now());
+  const [note, setNote] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
   const person = id ? snapshot.people.find((item) => item.id === id) ?? null : null;
   if (!person) {
     return (
@@ -59,7 +63,7 @@ export default function DossierScreen() {
       </View>
       {state.drifting ? (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <Ducky pose="sad" size={90} />
+          <Ducky pose="worried" size={110} />
           <GuiltBanner
             title={strings.missesYou(person.name)}
             detail={strings.noRushHi}
@@ -70,6 +74,79 @@ export default function DossierScreen() {
           />
         </View>
       ) : null}
+      <AppText size={22} weight="title">
+        {strings.loreTitle}
+      </AppText>
+      <AppText muted>{strings.loreHint}</AppText>
+      <Field value={note} onChangeText={setNote} placeholder={strings.tellDucky} />
+      <Button
+        label={strings.saveLore}
+        tone="outline"
+        onPress={() => {
+          const text = note.trim();
+          if (!text) {
+            return;
+          }
+          const [group] = captureDuckytin({
+            text,
+            source: 'dossier',
+            personId: person.id,
+            personName: person.name,
+            people: snapshot.people.map((item) => ({ id: item.id, name: item.name })),
+            existingQuestTitles: snapshot.quests.filter((quest) => quest.duckytinId === person.id).map((quest) => quest.title),
+          });
+          if (!group) {
+            return;
+          }
+          void repo.saveCaptured({
+            personId: person.id,
+            personName: person.name,
+            memories: group.lore,
+            quests: group.quests,
+          }).then(() => {
+            setNote('');
+            refresh();
+          });
+        }}
+      />
+      {snapshot.memories.filter((memory) => memory.duckytinId === person.id).length === 0 ? (
+        <AppText muted>{strings.loreEmpty}</AppText>
+      ) : (
+        snapshot.memories
+          .filter((memory) => memory.duckytinId === person.id)
+          .map((memory) => (
+            <Card key={memory.id} ink>
+              <AppText size={13} weight="label" muted>
+                {loreLabels[memory.kind] ?? memory.kind}
+                {memory.aboutDate ? ` · ${memory.aboutDate}` : ''}
+              </AppText>
+              {editing === memory.id ? (
+                <Field value={editTitle} onChangeText={setEditTitle} />
+              ) : (
+                <AppText>{memory.title}</AppText>
+              )}
+              <AppText size={13} muted>
+                {memory.detail}
+              </AppText>
+              <Button
+                label={editing === memory.id ? strings.saveLore : strings.editLore}
+                tone="ghost"
+                onPress={() => {
+                  if (editing === memory.id) {
+                    void repo.updateMemory(memory.id, editTitle || memory.title, memory.detail).then(() => {
+                      setEditing(null);
+                      refresh();
+                    });
+                    return;
+                  }
+                  setEditing(memory.id);
+                  setEditTitle(memory.title);
+                }}
+              />
+              <Button label={strings.deleteLore} tone="ghost" onPress={() => { void repo.deleteMemory(memory.id).then(() => refresh()); }} />
+            </Card>
+          ))
+      )}
       <AppText size={13} weight="label" muted>
         {strings.zeroBrain} · {strings.tapToCopy}
       </AppText>

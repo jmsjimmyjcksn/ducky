@@ -1,9 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Ducky } from '@/components/Ducky';
+import { AppText } from '@/components/ui';
+import { strings } from '@/content/strings';
 import { migrate, Repository } from '@/data/repository';
 import type { DebriefDraft, Duckytin, Memory, Profile, Quest, Starter } from '@/data/types';
 import { openDatabaseAsync } from '@/db/database';
+import { usePalette } from '@/theme/palette';
 
 export type Snapshot = {
   profile: Profile;
@@ -34,6 +38,16 @@ async function readSnapshot(repo: Repository): Promise<Snapshot> {
 }
 
 const DataContext = createContext<DataValue | null>(null);
+
+function Boot({ message, pose }: { message: string; pose: 'happy' | 'worried' }) {
+  const palette = usePalette();
+  return (
+    <View style={{ flex: 1, backgroundColor: palette.background, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
+      <Ducky pose={pose} size={180} />
+      <AppText center>{message}</AppText>
+    </View>
+  );
+}
 
 export function DataProvider({ children }: { children: ReactNode }) {
   const [repo, setRepo] = useState<Repository | null>(null);
@@ -84,14 +98,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [repo, snapshot, tick]);
 
   if (error) {
-    return (
-      <View style={{ flex: 1, padding: 24, justifyContent: 'center' }}>
-        <Text>{error}</Text>
-      </View>
-    );
+    return <Boot message={strings.pondClosed} pose="worried" />;
   }
   if (!value) {
-    return null;
+    return <Boot message={strings.pondOpening} pose="happy" />;
   }
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
 }

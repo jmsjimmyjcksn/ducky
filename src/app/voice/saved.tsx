@@ -4,20 +4,22 @@ import { Ducky } from '@/components/Ducky';
 import { AppText, Button, ProgressBar, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { funConfig } from '@/fun/config';
+import { DuckyHop, FeatherBurst, RewardCards } from '@/fun/ui';
 import { awardFeathers } from '@/game/rules';
 
 export default function SavedScreen() {
-  const params = useLocalSearchParams<{ feathers?: string; level?: string }>();
+  const params = useLocalSearchParams<{ feathers?: string; level?: string; hatch?: string }>();
   const { snapshot } = useData();
   const profile = snapshot.profile;
   const person = snapshot.people[0];
   const progress = awardFeathers(Number(params.feathers ?? profile.feathers), 0);
   return (
     <Screen footer={<Button label={strings.done} onPress={() => router.replace('/(tabs)/pond')} />}>
-      <Ducky pose="celebrate" size={240} />
-      <AppText size={72} weight="title" center>
-        +{lexicon.xpDebrief}
-      </AppText>
+      <DuckyHop nonce={1}>
+        <Ducky pose={params.hatch === '1' ? 'hatching' : 'happy'} size={200} />
+      </DuckyHop>
+      <FeatherBurst from={Math.max(0, Number(params.feathers ?? profile.feathers) - lexicon.xpDebrief)} amount={lexicon.xpDebrief} />
       <AppText weight="label" center>
         {lexicon.currency}
       </AppText>
@@ -26,9 +28,13 @@ export default function SavedScreen() {
         {profile.feathers} / {progress.nextThreshold}
       </AppText>
       <ProgressBar progress={progress.progress} />
-      <AppText center muted>
-        {strings.savedTo(person?.name ?? 'them')}
-      </AppText>
+      <RewardCards
+        lines={[
+          `+${lexicon.xpDebrief} Feathers`,
+          funConfig.boost === 'magnet' ? 'Feather Magnet for 1 hour' : 'Daily Spark can double the next hour',
+          strings.savedTo(person?.name ?? 'them'),
+        ]}
+      />
       <AppText size={12} center muted>
         {params.level ? '' : ''}
       </AppText>

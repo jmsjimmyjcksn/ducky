@@ -85,6 +85,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={label}
       onPress={() => {
         void hapticImpact(tone === 'primary' ? ImpactFeedbackStyle.Medium : ImpactFeedbackStyle.Light);
         onPress();

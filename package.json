@@ -12,6 +12,7 @@
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-contacts": "~58.0.12",
+    "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.16",
     "expo-font": "~58.0.12",
     "expo-haptics": "~58.0.8",
@@ -47,7 +48,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts"
+    "test": "node --experimental-strip-types --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts src/data/backup.test.ts src/debrief/capture.test.ts src/fun/rules.test.ts src/fun/config.test.ts"
   },
   "private": true
 }
