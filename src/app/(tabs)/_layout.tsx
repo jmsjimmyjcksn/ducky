@@ -4,52 +4,63 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '@/components/ui';
-import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { TAB_LABELS } from '@/fun/config';
 import { usePalette } from '@/theme/palette';
 import { colors } from '@/theme/tokens';
 
 type TabItem = {
-  href: '/(tabs)/pond' | '/(tabs)/quests' | '/(tabs)/talk' | '/(tabs)/ducky';
+  href: '/(tabs)/pond' | '/(tabs)/quests' | '/(tabs)/talk' | '/(tabs)/ducky' | '/(tabs)/memories';
   label: string;
-  icon: 'drop' | 'flag' | 'mic' | 'face.smiling';
+  icon: 'house' | 'flag' | 'mic' | 'face.smiling' | 'book.closed';
   match: string;
+  debrief?: boolean;
 };
 
 const leftTabs: TabItem[] = [
-  { href: '/(tabs)/pond', label: strings.pond, icon: 'drop', match: '/pond' },
-  { href: '/(tabs)/quests', label: strings.questsTab, icon: 'flag', match: '/quests' },
+  { href: '/(tabs)/pond', label: TAB_LABELS.home, icon: 'house', match: '/pond' },
+  { href: '/(tabs)/quests', label: TAB_LABELS.quests, icon: 'flag', match: '/quests' },
 ];
 
-const talkTab: TabItem = { href: '/(tabs)/talk', label: strings.talkTab, icon: 'mic', match: '/talk' };
+const debriefTab: TabItem = {
+  href: '/(tabs)/talk',
+  label: TAB_LABELS.debrief,
+  icon: 'mic',
+  match: '/talk',
+  debrief: true,
+};
 
-const rightTabs: TabItem[] = [{ href: '/(tabs)/ducky', label: strings.duckyTab, icon: 'face.smiling', match: '/ducky' }];
+const rightTabs: TabItem[] = [
+  { href: '/(tabs)/ducky', label: TAB_LABELS.ducky, icon: 'face.smiling', match: '/ducky' },
+  { href: '/(tabs)/memories', label: TAB_LABELS.memories, icon: 'book.closed', match: '/memories' },
+];
 
 function TabBar() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
   const palette = usePalette();
   const { snapshot } = useData();
-  const open = (href: TabItem['href'], talk: boolean) => {
-    if (talk && !snapshot.profile.micAsked) {
+  const open = (tab: TabItem) => {
+    if (tab.debrief && !snapshot.profile.micAsked) {
       router.push('/mic');
       return;
     }
-    router.replace(href);
+    router.replace(tab.href);
   };
-  const item = (tab: TabItem, talk = false) => {
+  const item = (tab: TabItem) => {
     const selected = path.includes(tab.match);
+    const debrief = tab.debrief === true;
     return (
       <Pressable
         key={tab.href}
         accessibilityRole="button"
         accessibilityLabel={tab.label}
         accessibilityState={{ selected }}
-        onPress={() => open(tab.href, talk)}
-        style={{ minWidth: talk ? 72 : 64, minHeight: 44, alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}>
+        onPress={() => open(tab)}
+        style={{ minWidth: debrief ? 72 : 56, minHeight: 44, alignItems: 'center', justifyContent: 'flex-end', gap: 2 }}>
         <View
           style={
-            talk
+            debrief
               ? {
                   width: 56,
                   height: 56,
@@ -63,7 +74,7 @@ function TabBar() {
                 }
               : undefined
           }>
-          <SymbolView name={tab.icon} size={talk ? 26 : 22} tintColor={talk ? colors.text : palette.text} />
+          <SymbolView name={tab.icon} size={debrief ? 26 : 20} tintColor={debrief ? colors.text : palette.text} />
         </View>
         <AppText size={11} weight="label" color={selected ? palette.text : palette.textSecondary}>
           {tab.label}
@@ -86,7 +97,7 @@ function TabBar() {
         <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' }}>
           {leftTabs.map((tab) => item(tab))}
         </View>
-        <View style={{ width: 84, alignItems: 'center' }}>{item(talkTab, true)}</View>
+        <View style={{ width: 76, alignItems: 'center' }}>{item(debriefTab)}</View>
         <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' }}>
           {rightTabs.map((tab) => item(tab))}
         </View>
@@ -102,6 +113,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="quests" />
       <Tabs.Screen name="talk" />
       <Tabs.Screen name="ducky" />
+      <Tabs.Screen name="memories" />
     </Tabs>
   );
 }

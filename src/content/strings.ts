@@ -1,3 +1,4 @@
+import { TAB_LABELS } from '@/fun/config';
 import { featherAwards } from '@/game/rules';
 
 /**
@@ -113,7 +114,7 @@ export const strings = {
   notThis: 'Not now',
   noQuests: 'No quests yet',
   noQuestsBody: `Tell ${lexicon.companion} about someone and quests appear.`,
-  talkTo: `Talk to ${lexicon.companion}`,
+  talkTo: `${TAB_LABELS.debrief} with ${lexicon.companion}`,
   dossier: 'Dossier',
   known: 'Known',
   days: 'days',
@@ -275,9 +276,9 @@ export const strings = {
   yourStreak: 'Your streak',
   freezeCovered: 'A freeze can cover a quiet day. Nothing is lost.',
   doQuick: 'Do a quick quest',
-  pond: 'Pond',
+  pond: 'Home',
   questsTab: 'Quests',
-  talkTab: 'Talk',
+  talkTab: 'Debrief',
   duckyTab: 'Ducky',
 } as const;
 

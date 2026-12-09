@@ -55,7 +55,7 @@ export default function PondScreen() {
         />
       }>
       <AppText size={28} weight="title">
-        {lexicon.directoryTitle}
+        {lexicon.collection}
       </AppText>
       <Card>
         <AppText weight="label">{strings.dailySpark}</AppText>
