@@ -27,6 +27,7 @@ export default function ReviewScreen() {
           onPress={() => {
             void repo.saveDebrief(draft).then((award) => {
               refresh();
+              const hatch = snapshot.memories.length === 0 ? '1' : '0';
               if (award.followUps.length > 0 && !snapshot.profile.restMode) {
                 router.replace({
                   pathname: '/followup',
@@ -36,6 +37,7 @@ export default function ReviewScreen() {
                     feathers: String(award.feathers),
                     level: String(award.level),
                     up: award.leveledUp ? '1' : '0',
+                    hatch,
                   },
                 });
                 return;
@@ -44,13 +46,13 @@ export default function ReviewScreen() {
                 router.replace(`/level-up?level=${award.level}`);
                 return;
               }
-              router.replace(`/voice/saved?feathers=${award.feathers}&level=${award.level}`);
+              router.replace(`/voice/saved?feathers=${award.feathers}&level=${award.level}&hatch=${hatch}`);
             });
           }}
         />
       }>
       <AppText weight="label">{strings.readyToSave}</AppText>
-      <Ducky pose="happy" size={80} />
+      <Ducky pose="quack" size={120} />
       <AppText size={26} weight="title">
         {strings.heardTitle}
       </AppText>

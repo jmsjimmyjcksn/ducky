@@ -39,7 +39,7 @@ export default function RestScreen() {
           }}
         />
       }>
-      <Ducky pose="sleepy" size={200} />
+      <Ducky pose="sleeping" size={220} />
       <AppText size={34} weight="title" center>
         {profile.restMode ? strings.restOn : strings.restMode}
       </AppText>

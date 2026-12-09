@@ -22,7 +22,7 @@ export default function GiftScreen() {
           }}
         />
       }>
-      <Ducky pose="celebrate" size={200} />
+      <Ducky pose="happy" size={200} />
       <AppText size={40} weight="title" center>
         Surprise!
       </AppText>

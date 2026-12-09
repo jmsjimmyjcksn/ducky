@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { Ducky } from '@/components/Ducky';
 import { AppText, Button, ChoiceChip, Field, Screen } from '@/components/ui';
 import { knowChips, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -51,6 +52,7 @@ export default function AddScreen() {
           }}
         />
       }>
+      <Ducky pose="hatching" size={160} />
       <AppText size={36} weight="title">
         {strings.addPerson}
       </AppText>

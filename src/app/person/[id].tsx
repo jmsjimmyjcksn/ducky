@@ -63,7 +63,7 @@ export default function DossierScreen() {
       </View>
       {state.drifting ? (
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <Ducky pose="sad" size={90} />
+          <Ducky pose="worried" size={110} />
           <GuiltBanner
             title={strings.missesYou(person.name)}
             detail={strings.noRushHi}

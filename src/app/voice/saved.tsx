@@ -7,14 +7,14 @@ import { useData } from '@/data/provider';
 import { awardFeathers } from '@/game/rules';
 
 export default function SavedScreen() {
-  const params = useLocalSearchParams<{ feathers?: string; level?: string }>();
+  const params = useLocalSearchParams<{ feathers?: string; level?: string; hatch?: string }>();
   const { snapshot } = useData();
   const profile = snapshot.profile;
   const person = snapshot.people[0];
   const progress = awardFeathers(Number(params.feathers ?? profile.feathers), 0);
   return (
     <Screen footer={<Button label={strings.done} onPress={() => router.replace('/(tabs)/pond')} />}>
-      <Ducky pose="celebrate" size={240} />
+      <Ducky pose={params.hatch === '1' ? 'hatching' : 'happy'} size={240} />
       <AppText size={72} weight="title" center>
         +{lexicon.xpDebrief}
       </AppText>

@@ -24,7 +24,7 @@ export default function MicScreen() {
       <AppText size={44} weight="title" center>
         {strings.micTitle}
       </AppText>
-      <Ducky pose="listening" size={220} />
+      <Ducky pose="quack" size={220} />
       <AppText center muted>
         {strings.micBody}
       </AppText>
