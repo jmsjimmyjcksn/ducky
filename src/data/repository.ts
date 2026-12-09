@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { buildBackup, serializeBackup, type BackupFile } from '@/data/backup';
 import type {
   DebriefDraft,
   Duckytin,
@@ -454,17 +455,100 @@ export class Repository {
   }
 
   async exportJson() {
-    return JSON.stringify(
+    const file = buildBackup(
       {
         profile: await this.getProfile(),
         duckytins: await this.listPeople(),
-        memories: await this.db.getAllAsync('SELECT * FROM memories'),
-        quests: this.listQuests(),
-        starters: await this.db.getAllAsync('SELECT * FROM starters'),
+        memories: await this.listAllMemories(),
+        quests: await this.listQuests(),
+        starters: await this.listAllStarters(),
       },
-      null,
-      2,
+      new Date().toISOString(),
     );
+    return serializeBackup(file);
+  }
+
+  async replaceWithBackup(file: BackupFile) {
+    const profile = file.profile;
+    await this.db.withTransactionAsync(async () => {
+      await this.db.execAsync(`
+        DELETE FROM draft;
+        DELETE FROM starters;
+        DELETE FROM quests;
+        DELETE FROM memories;
+        DELETE FROM duckytins;
+        DELETE FROM profile;
+      `);
+      await this.db.runAsync(
+        `INSERT INTO profile (
+           id, stage, onboarded, feathers, streak_count, streak_freezes, last_action_day, rest_mode,
+           notifications, mic_asked, ring_progress, spark_day, pending_name, pending_group, plan,
+           pack_spots, monthly_bonuses, party_hat, look, gift_claimed
+         ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        profile.stage,
+        profile.onboarded ? 1 : 0,
+        profile.feathers,
+        profile.streakCount,
+        profile.streakFreezes,
+        profile.lastActionDay,
+        profile.restMode ? 1 : 0,
+        profile.notifications ? 1 : 0,
+        profile.micAsked ? 1 : 0,
+        profile.ringProgress,
+        profile.sparkDay,
+        profile.pendingName,
+        profile.pendingGroup,
+        profile.plan,
+        profile.packSpots,
+        profile.monthlyBonuses,
+        profile.partyHat ? 1 : 0,
+        profile.look,
+        profile.giftClaimed ? 1 : 0,
+      );
+      for (const person of file.duckytins) {
+        await this.db.runAsync(
+          `INSERT INTO duckytins (id, name, group_name, hearts, quests_completed, last_contact_at, energy, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          person.id,
+          person.name,
+          person.groupName,
+          person.hearts,
+          person.questsCompleted,
+          person.lastContactAt,
+          person.energy,
+          person.createdAt,
+        );
+      }
+      for (const memory of file.memories) {
+        await this.db.runAsync(
+          `INSERT INTO memories (id, duckytin_id, kind, title, detail, created_at) VALUES (?, ?, ?, ?, ?, ?)`,
+          memory.id,
+          memory.duckytinId,
+          memory.kind,
+          memory.title,
+          memory.detail,
+          memory.createdAt,
+        );
+      }
+      for (const quest of file.quests) {
+        await this.db.runAsync(
+          `INSERT INTO quests (id, duckytin_id, title, source_line, energy_minutes, status, feathers, due_at, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          quest.id,
+          quest.duckytinId,
+          quest.title,
+          quest.sourceLine,
+          quest.energyMinutes,
+          quest.status,
+          quest.feathers,
+          quest.dueAt,
+          quest.createdAt,
+        );
+      }
+      for (const starter of file.starters) {
+        await this.db.runAsync('INSERT INTO starters (id, duckytin_id, text) VALUES (?, ?, ?)', starter.id, starter.duckytinId, starter.text);
+      }
+    });
   }
 
   async deleteEverything() {
