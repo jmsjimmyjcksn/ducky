@@ -10,6 +10,8 @@ import {
   heartsForQuests,
   levelForFeathers,
   levelThreshold,
+  monthlyBonusSpots,
+  monthsOnMonthly,
   sortQuestsByEase,
   spotLimit,
 } from './rules.ts';
@@ -77,6 +79,18 @@ test('free plan has 5 spots and packs add 5 without a trial', () => {
   assert.equal(canAddDuckytin(5, { plan: 'free', packSpots: 0, monthlyBonuses: 0 }), false);
   assert.equal(canAddDuckytin(5, { plan: 'free', packSpots: 5, monthlyBonuses: 0 }), true);
   assert.equal(spotLimit({ plan: 'monthly', packSpots: 5, monthlyBonuses: 5 }), 35);
+  assert.equal(spotLimit({ plan: 'monthly', packSpots: 0, monthlyBonuses: 0 }), 25);
+});
+
+test('monthly gives 25 spots once and adds 5 only after each later month', () => {
+  assert.equal(monthsOnMonthly('2026-12-19', '2026-12-19'), 0);
+  assert.equal(monthlyBonusSpots('2026-12-19', '2026-12-19'), 0);
+  assert.equal(spotLimit({ plan: 'monthly', packSpots: 0, monthlyBonuses: monthlyBonusSpots('2026-12-19', '2026-12-19') }), 25);
+  assert.equal(monthlyBonusSpots('2026-12-19', '2027-01-18'), 0);
+  assert.equal(monthlyBonusSpots('2026-12-19', '2027-01-19'), 5);
+  assert.equal(spotLimit({ plan: 'monthly', packSpots: 0, monthlyBonuses: 5 }), 30);
+  assert.equal(monthlyBonusSpots('2026-12-19', '2027-02-19'), 10);
+  assert.equal(spotLimit({ plan: 'monthly', packSpots: 5, monthlyBonuses: 0 }), 30);
 });
 
 test('quests sort easiest first', () => {

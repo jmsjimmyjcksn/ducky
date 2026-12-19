@@ -93,6 +93,25 @@ export function daysBetween(earlier: string, later: string): number {
   return Math.round((b - a) / 86_400_000);
 }
 
+/** Whole months from the monthly start day. The start day itself is month 0. */
+export function monthsOnMonthly(startedDay: string, today: string): number {
+  const [sy, sm, sd] = startedDay.split('-').map(Number);
+  const [ty, tm, td] = today.split('-').map(Number);
+  let months = ((ty ?? 0) - (sy ?? 0)) * 12 + ((tm ?? 1) - (sm ?? 1));
+  if ((td ?? 1) < (sd ?? 1)) {
+    months -= 1;
+  }
+  return Math.max(0, months);
+}
+
+/** Monthly starts at 25 spots. Each later month adds 5. Tapping subscribe again does not add more. */
+export function monthlyBonusSpots(startedDay: string | null, today: string): number {
+  if (!startedDay) {
+    return 0;
+  }
+  return Math.min(100, monthsOnMonthly(startedDay, today) * featherAwards.monthlyBonus);
+}
+
 export type StreakState = {
   count: number;
   freezes: number;

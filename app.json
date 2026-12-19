@@ -10,12 +10,12 @@
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#FFFFFF",
     "ios": {
-      "bundleIdentifier": "com.jimmy.ducktin",
+      "bundleIdentifier": "com.ducktin.app",
       "userInterfaceStyle": "automatic",
       "backgroundColor": "#FFFFFF"
     },
     "android": {
-      "package": "com.jimmy.ducktin",
+      "package": "com.ducktin.app",
       "userInterfaceStyle": "automatic",
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
@@ -32,6 +32,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-dev-client",
       "expo-system-ui",
       [
         "expo-splash-screen",

@@ -5,6 +5,7 @@ import { Ducky } from '@/components/Ducky';
 import { AppText } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { migrate, Repository } from '@/data/repository';
+import { createEntitlementStore } from '@/purchases/store';
 import type { DebriefDraft, Duckytin, Memory, Profile, Quest, Starter } from '@/data/types';
 import { openDatabaseAsync } from '@/db/database';
 import { usePalette } from '@/theme/palette';
@@ -62,7 +63,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         try {
           const db = await openDatabaseAsync();
           await migrate(db);
-          const next = new Repository(db);
+          const store = await createEntitlementStore();
+          const next = new Repository(db, store);
+          await next.syncEntitlements();
           const snap = await readSnapshot(next);
           if (!cancelled) {
             setRepo(next);

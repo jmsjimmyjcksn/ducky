@@ -12,6 +12,7 @@
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-contacts": "~58.0.12",
+    "expo-dev-client": "~58.0.23",
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.16",
     "expo-font": "~58.0.12",
@@ -30,6 +31,7 @@
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
     "react-native-gesture-handler": "~3.3.0",
+    "react-native-purchases": "^11.1.1",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
@@ -48,7 +50,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts src/data/backup.test.ts src/debrief/capture.test.ts src/fun/rules.test.ts src/fun/config.test.ts"
+    "test": "node --experimental-strip-types --import ./scripts/register-ts-ext.mjs --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts src/data/backup.test.ts src/debrief/capture.test.ts src/fun/rules.test.ts src/fun/config.test.ts src/purchases/mock.test.ts src/purchases/revenuecat.test.ts"
   },
   "private": true
 }

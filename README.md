@@ -24,9 +24,9 @@ Ducktin is not a CRM. It does not use sales or pipeline language.
 
 ## Status
 
-Jimmy said to start coding from the v6.1 design on 2026-12-02. This build is for review. It is not published and not submitted to Apple. Widgets, leagues, dark mode beyond Pond, real RevenueCat, and a real AI provider are not in this build.
+Jimmy said to start coding from the v6.1 design on 2026-12-02. This build is for review. It is not published and not submitted to Apple. Widgets, leagues, and a real AI provider are not in this build.
 
-The iOS bundle identifier `com.jimmy.ducktin` is a placeholder. Jimmy has not confirmed it. The Android package uses the same unconfirmed id so Continuous Native Generation does not invent a second one.
+The iOS bundle identifier is `com.ducktin.app`. The Android package uses the same id so Continuous Native Generation does not invent a second one.
 
 On 2026-12-01 Jimmy replaced the navy and gold look with a white and yellow palette taken from the logo. The logo is `assets/images/ducktin-logo.jpg`. The app icon and splash are generated from it. Screen background and splash are white. Tokens are in `src/theme/tokens.ts` and [house rules](docs/house-rules.md).
 
@@ -37,7 +37,7 @@ The v6.1 shell is in this repository for review. It is not published.
 - First run: egg, hatch, name, one chip, first quest, then the daily-peep ask.
 - Tabs: Pond, Quests, Talk, Ducky.
 - Local SQLite stores duckytins, memories, quests, feathers, hearts, and streak. `npm test` checks the Feather, level, heart, streak, and spot maths.
-- Five free spots. Spot packs and the monthly plan are mocked behind an entitlement interface. No real purchases. The free trial flag is off.
+- Five free spots. Spot packs and the monthly plan sit behind an entitlement interface. RevenueCat is used when a development build has `EXPO_PUBLIC_REVENUECAT_IOS_KEY`. Web, Expo Go, and an unset key keep the mocked store. The free trial flag is off.
 - Voice Debrief has an unlimited count-up timer, a typed fallback, and Quack & Save for +50 Feathers. Speech recognition and AI extraction are interfaces with local stand-ins.
 - Design tokens in `src/theme/tokens.ts`. Copy lives in `src/content/strings.ts`. Ducky is only the transparent logo.
 
@@ -53,7 +53,7 @@ npx expo start
 
 Open the project in Expo Go for SDK 58, or run `npm run ios` on a Mac. `ios/` and `android/` are not committed.
 
-Do not run an EAS build or submit to Apple from this branch. The bundle identifier `com.jimmy.ducktin` is still unconfirmed.
+Do not run an EAS build or submit to Apple until Jimmy reviews. Sandbox purchase notes are in [RevenueCat testing](docs/REVENUECAT_TESTING.md).
 
 
 ## Docs
@@ -62,4 +62,5 @@ Do not run an EAS build or submit to Apple from this branch. The bundle identifi
 - [House rules](docs/house-rules.md) — product rules, never to be broken
 - [Roadmap](docs/roadmap.md) — draft v2, pending Jimmy's go
 - [Decisions for Jimmy](docs/decisions-for-jimmy.md) — calls reserved to Jimmy
+- [RevenueCat testing](docs/REVENUECAT_TESTING.md) — key, development build, and sandbox notes
 - [AGENTS.md](AGENTS.md) — binding rules for future code work

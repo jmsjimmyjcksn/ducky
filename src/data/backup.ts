@@ -33,6 +33,7 @@ export type BackupProfile = {
   plan: (typeof plans)[number];
   packSpots: number;
   monthlyBonuses: number;
+  monthlyStartedDay?: string | null;
   partyHat: boolean;
   look: string;
   giftClaimed: boolean;
@@ -234,6 +235,7 @@ function readProfile(value: unknown): BackupProfile | null {
     !isText(value.pendingGroup, 40) ||
     !isWhole(value.packSpots, 0, 100) ||
     !isWhole(value.monthlyBonuses, 0, 100) ||
+    (value.monthlyStartedDay != null && !isShortText(value.monthlyStartedDay, 40)) ||
     !isBool(value.partyHat) ||
     !isText(value.look, 40) ||
     !isBool(value.giftClaimed) ||
@@ -258,6 +260,12 @@ function readProfile(value: unknown): BackupProfile | null {
     plan: value.plan as BackupProfile['plan'],
     packSpots: value.packSpots,
     monthlyBonuses: value.monthlyBonuses,
+    monthlyStartedDay:
+      value.monthlyStartedDay == null
+        ? null
+        : isShortText(value.monthlyStartedDay, 40)
+          ? value.monthlyStartedDay
+          : null,
     partyHat: value.partyHat,
     look: value.look,
     giftClaimed: value.giftClaimed,
