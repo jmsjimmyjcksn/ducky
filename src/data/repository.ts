@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { buildBackup, serializeBackup, type BackupFile } from '@/data/backup';
 import { createMockStore } from '@/purchases/mock';
+import { purchaseMessages } from '@/purchases/messages';
 import type { EntitlementStore, PurchaseResult } from '@/purchases/types';
 import { dedupeQuests, mergeLore, type LoreFact, type QuestIdea } from '@/debrief/capture';
 import { funConfig } from '@/fun/config';
@@ -20,6 +21,7 @@ import {
   canAddDuckytin,
   dayKey,
   featherAwards,
+  monthlyBonusSpots,
   heartsForQuests,
   type FeatherAward,
 } from '@/game/rules';
@@ -41,6 +43,7 @@ type ProfileRow = {
   plan: Profile['plan'];
   pack_spots: number;
   monthly_bonuses: number;
+  monthly_started_day: string | null;
   party_hat: number;
   look: string;
   gift_claimed: number;
@@ -69,6 +72,7 @@ function mapProfile(row: ProfileRow): Profile {
     plan: row.plan,
     packSpots: row.pack_spots,
     monthlyBonuses: row.monthly_bonuses,
+    monthlyStartedDay: row.monthly_started_day ?? null,
     partyHat: row.party_hat === 1,
     look: row.look,
     giftClaimed: row.gift_claimed === 1,
@@ -104,6 +108,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       plan TEXT NOT NULL DEFAULT 'free',
       pack_spots INTEGER NOT NULL DEFAULT 0,
       monthly_bonuses INTEGER NOT NULL DEFAULT 0,
+      monthly_started_day TEXT,
       party_hat INTEGER NOT NULL DEFAULT 0,
       look TEXT NOT NULL DEFAULT 'none',
       gift_claimed INTEGER NOT NULL DEFAULT 0,
@@ -158,6 +163,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
     INSERT OR IGNORE INTO fun (id) VALUES (1);
   `);
   await ensureColumn(db, 'profile', 'lore_ask_day', 'ALTER TABLE profile ADD COLUMN lore_ask_day TEXT');
+  await ensureColumn(db, 'profile', 'monthly_started_day', 'ALTER TABLE profile ADD COLUMN monthly_started_day TEXT');
   await ensureColumn(db, 'memories', 'source', "ALTER TABLE memories ADD COLUMN source TEXT NOT NULL DEFAULT 'note'");
   await ensureColumn(db, 'memories', 'about_date', 'ALTER TABLE memories ADD COLUMN about_date TEXT');
   await ensureColumn(db, 'fun', 'owned_decor', "ALTER TABLE fun ADD COLUMN owned_decor TEXT NOT NULL DEFAULT ''");
@@ -627,18 +633,23 @@ export class Repository {
   }
 
   async subscribeMonthly(): Promise<PurchaseResult> {
+    const before = await this.getProfile();
+    if (before.plan === 'monthly') {
+      await this.refreshMonthlySpots();
+      return {
+        ok: true,
+        mode: this.store.mode,
+        action: 'monthly',
+        plan: 'monthly',
+        packGranted: 0,
+        message: purchaseMessages.monthlyAlready,
+      };
+    }
     const result = await this.store.purchaseMonthly();
     if (!result.ok) {
       return result;
     }
-    if (this.store.mode === 'mock') {
-      await this.db.runAsync(
-        "UPDATE profile SET plan = 'monthly', monthly_bonuses = monthly_bonuses + ? WHERE id = 1",
-        featherAwards.monthlyBonus,
-      );
-      return result;
-    }
-    await this.applyStorePlan(result.plan);
+    await this.applyStorePlan('monthly');
     return result;
   }
 
@@ -655,26 +666,39 @@ export class Repository {
    * People, memories, pack spots, and Debrief stay on this phone.
    */
   async syncEntitlements() {
-    if (this.store.mode !== 'revenuecat') {
+    if (this.store.mode === 'revenuecat') {
+      const snapshot = await this.store.sync();
+      if (snapshot) {
+        await this.applyStorePlan(snapshot.plan);
+      }
+    }
+    await this.refreshMonthlySpots();
+  }
+
+  /** Keep monthly at 25 spots, plus 5 for each later month. Never stack a second subscribe. */
+  async refreshMonthlySpots(today = dayKey(new Date())) {
+    const profile = await this.getProfile();
+    if (profile.plan !== 'monthly') {
       return;
     }
-    const snapshot = await this.store.sync();
-    if (!snapshot) {
-      return;
-    }
-    await this.applyStorePlan(snapshot.plan);
+    const started = profile.monthlyStartedDay ?? today;
+    const bonuses = monthlyBonusSpots(started, today);
+    await this.db.runAsync(
+      'UPDATE profile SET monthly_started_day = ?, monthly_bonuses = ? WHERE id = 1',
+      started,
+      bonuses,
+    );
   }
 
   private async applyStorePlan(plan: 'free' | 'monthly') {
     const profile = await this.getProfile();
     if (plan === 'monthly') {
-      if (profile.plan === 'monthly') {
-        return;
-      }
-      const bonus = profile.monthlyBonuses > 0 ? 0 : featherAwards.monthlyBonus;
+      const today = dayKey(new Date());
+      const started = profile.monthlyStartedDay ?? today;
       await this.db.runAsync(
-        "UPDATE profile SET plan = 'monthly', monthly_bonuses = monthly_bonuses + ? WHERE id = 1",
-        bonus,
+        "UPDATE profile SET plan = 'monthly', monthly_started_day = ?, monthly_bonuses = ? WHERE id = 1",
+        started,
+        monthlyBonusSpots(started, today),
       );
       return;
     }
@@ -712,8 +736,8 @@ export class Repository {
         `INSERT INTO profile (
            id, stage, onboarded, feathers, streak_count, streak_freezes, last_action_day, rest_mode,
            notifications, mic_asked, ring_progress, spark_day, pending_name, pending_group, plan,
-           pack_spots, monthly_bonuses, party_hat, look, gift_claimed, lore_ask_day
-         ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           pack_spots, monthly_bonuses, monthly_started_day, party_hat, look, gift_claimed, lore_ask_day
+         ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         profile.stage,
         profile.onboarded ? 1 : 0,
         profile.feathers,
@@ -730,6 +754,7 @@ export class Repository {
         profile.plan,
         profile.packSpots,
         profile.monthlyBonuses,
+        profile.monthlyStartedDay ?? null,
         profile.partyHat ? 1 : 0,
         profile.look,
         profile.giftClaimed ? 1 : 0,

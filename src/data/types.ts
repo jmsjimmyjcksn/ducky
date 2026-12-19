@@ -19,6 +19,7 @@ export type Profile = {
   plan: Plan;
   packSpots: number;
   monthlyBonuses: number;
+  monthlyStartedDay: string | null;
   partyHat: boolean;
   look: string;
   giftClaimed: boolean;

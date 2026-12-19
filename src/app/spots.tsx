@@ -7,29 +7,49 @@ import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 
 export default function SpotsScreen() {
-  const { repo, refresh } = useData();
+  const { repo, refresh, snapshot } = useData();
+  const monthly = snapshot.profile.plan === 'monthly';
   const [note, setNote] = useState<string>(strings.talkingFree);
+  const [busy, setBusy] = useState(false);
   return (
     <Screen
       footer={
         <>
           <Button
-            label={strings.chooseMonthly}
+            label={monthly ? strings.monthlyOn : strings.chooseMonthly}
             onPress={() => {
-              void repo.subscribeMonthly().then((result) => {
-                refresh();
-                setNote(result.message);
-              });
+              if (busy) {
+                return;
+              }
+              setBusy(true);
+              void repo
+                .subscribeMonthly()
+                .then((result) => {
+                  refresh();
+                  setNote(result.message);
+                })
+                .finally(() => {
+                  setBusy(false);
+                });
             }}
           />
           <Button
             label={strings.getPack}
             tone="outline"
             onPress={() => {
-              void repo.purchasePack().then((result) => {
-                refresh();
-                setNote(result.message);
-              });
+              if (busy) {
+                return;
+              }
+              setBusy(true);
+              void repo
+                .purchasePack()
+                .then((result) => {
+                  refresh();
+                  setNote(result.message);
+                })
+                .finally(() => {
+                  setBusy(false);
+                });
             }}
           />
           <Button label={strings.notNow} tone="ghost" onPress={() => router.back()} />
