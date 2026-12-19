@@ -9,8 +9,8 @@ This note is for a later iPhone sandbox pass. Do not run an EAS build or submit 
 - Entitlement: `plus` (Ducktin Monthly, 25 spots + 5/mo)
 - Offering: `default`
 - Products on that offering:
-  - Monthly subscription, $4.99/mo, unlocks `plus`
-  - Repeatable consumable pack, $2.99, +5 spots
+  - Monthly subscription product `MTM_SUB`, package `$rc_monthly`, $4.99/mo, unlocks `plus`, no free trial
+  - Repeatable consumable pack product `DUCKTIN_SPOTS_5`, package `$rc_custom_spots_pack`, $2.99, +5 spots
 - Restore Purchases stays on Settings and the Subscription screen
 - The Debrief stays free
 - A lapsed subscription never deletes people, memories, or other local data
@@ -33,9 +33,9 @@ For an EAS development build, put the same variable on the Expo project's enviro
 1. Create or open the RevenueCat project for Ducktin.
 2. Add the iOS app with bundle identifier `com.ducktin.app`.
 3. Create entitlement `plus`.
-4. Attach the monthly App Store product to `plus`.
+4. Attach the monthly App Store product `MTM_SUB` to `plus`.
 5. Create offering `default` and mark it current.
-6. Attach the monthly package and the +5 spots consumable to `default`.
+6. Attach package `$rc_monthly` (`MTM_SUB`) and package `$rc_custom_spots_pack` (`DUCKTIN_SPOTS_5`) to `default`.
 
 If those products are not attached yet, the spots screen shows a friendly error and does not crash.
 

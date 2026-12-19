@@ -73,6 +73,7 @@ export default function SpotsScreen() {
         <AppText muted>{strings.packSub}</AppText>
       </Card>
       <AppText>{strings.howItWorks}</AppText>
+      {repo.storeMode() === 'mock' ? <AppText muted>{strings.storeStandIn}</AppText> : null}
       <AppText muted>{note}</AppText>
       <AppText size={12} muted>
         {lexicon.priceNote}

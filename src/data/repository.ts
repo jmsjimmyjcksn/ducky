@@ -1,6 +1,7 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { buildBackup, serializeBackup, type BackupFile } from '@/data/backup';
+import { deletePersonStatements, draftMentionsPerson } from '@/data/delete-person';
 import { createMockStore } from '@/purchases/mock';
 import { purchaseMessages } from '@/purchases/messages';
 import type { EntitlementStore, PurchaseResult } from '@/purchases/types';
@@ -601,6 +602,31 @@ export class Repository {
 
   async deleteMemory(id: string) {
     await this.db.runAsync('DELETE FROM memories WHERE id = ?', id);
+  }
+
+  /**
+   * Remove one duckytin and every local row that belongs to them.
+   * Pond counts read from the same tables, so a refresh shows the change immediately.
+   */
+  async deletePerson(id: string) {
+    const person = await this.getPerson(id);
+    if (!person) {
+      return false;
+    }
+    const draft = await this.getDraft();
+    await this.db.withTransactionAsync(async () => {
+      for (const statement of deletePersonStatements) {
+        await this.db.runAsync(statement, id);
+      }
+      if (draftMentionsPerson(draft, id)) {
+        await this.db.runAsync('DELETE FROM draft WHERE id = 1');
+      }
+    });
+    return true;
+  }
+
+  storeMode() {
+    return this.store.mode;
   }
 
   async setLoreAskDay(day: string) {

@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
-import { DebriefRecorder } from '@/components/DebriefRecorder';
 import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
@@ -74,7 +73,6 @@ export default function RecordScreen() {
           }}
         />
       }>
-      <DebriefRecorder onUri={() => undefined} />
       <AppText weight="label" center>
         {strings.listening}
       </AppText>

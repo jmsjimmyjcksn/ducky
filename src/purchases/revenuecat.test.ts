@@ -2,22 +2,22 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { featherAwards } from '../game/rules.ts';
-import { PLUS_ENTITLEMENT } from './config.ts';
+import { MONTHLY_PACKAGE_ID, MONTHLY_PRODUCT_ID, PACK_PACKAGE_ID, PACK_PRODUCT_ID, PLUS_ENTITLEMENT } from './config.ts';
 import { purchaseMessages } from './messages.ts';
 import { pickMonthlyPackage, pickOffering, pickPackPackage } from './offerings.ts';
 import { createRevenueCatStore, planFromCustomerInfo } from './revenuecat.ts';
 import type { CustomerInfoLike, OfferingsLike, PackageLike, PurchasesClient } from './types.ts';
 
 const monthlyPackage: PackageLike = {
-  identifier: '$rc_monthly',
+  identifier: MONTHLY_PACKAGE_ID,
   packageType: 'MONTHLY',
-  product: { identifier: 'ducktin.monthly', productCategory: 'SUBSCRIPTION' },
+  product: { identifier: MONTHLY_PRODUCT_ID, productCategory: 'SUBSCRIPTION' },
 };
 
 const packPackage: PackageLike = {
-  identifier: 'pack_5',
+  identifier: PACK_PACKAGE_ID,
   packageType: 'CUSTOM',
-  product: { identifier: 'ducktin.pack5', productCategory: 'NON_SUBSCRIPTION' },
+  product: { identifier: PACK_PRODUCT_ID, productCategory: 'NON_SUBSCRIPTION' },
 };
 
 function customer(plus: boolean): CustomerInfoLike {
@@ -77,11 +77,30 @@ function fakeClient(options: {
   };
 }
 
-test('offering default exposes the monthly plan and the pack', () => {
+test('offering default exposes MTM_SUB and the DUCKTIN_SPOTS_5 pack', () => {
   const offering = pickOffering(offerings([monthlyPackage, packPackage]));
   assert.ok(offering);
-  assert.equal(pickMonthlyPackage(offering!)?.identifier, '$rc_monthly');
-  assert.equal(pickPackPackage(offering!)?.identifier, 'pack_5');
+  assert.equal(pickMonthlyPackage(offering!)?.identifier, MONTHLY_PACKAGE_ID);
+  assert.equal(pickMonthlyPackage(offering!)?.product?.identifier, MONTHLY_PRODUCT_ID);
+  assert.equal(pickPackPackage(offering!)?.identifier, PACK_PACKAGE_ID);
+  assert.equal(pickPackPackage(offering!)?.product?.identifier, PACK_PRODUCT_ID);
+});
+
+test('monthly and pack packages can be found by App Store product id alone', () => {
+  const monthlyOnly: PackageLike = {
+    identifier: 'custom_monthly',
+    packageType: 'CUSTOM',
+    product: { identifier: MONTHLY_PRODUCT_ID, productCategory: 'SUBSCRIPTION' },
+  };
+  const packOnly: PackageLike = {
+    identifier: 'custom_spots',
+    packageType: 'CUSTOM',
+    product: { identifier: PACK_PRODUCT_ID, productCategory: 'NON_SUBSCRIPTION' },
+  };
+  const offering = pickOffering(offerings([monthlyOnly, packOnly]));
+  assert.ok(offering);
+  assert.equal(pickMonthlyPackage(offering!)?.product?.identifier, MONTHLY_PRODUCT_ID);
+  assert.equal(pickPackPackage(offering!)?.product?.identifier, PACK_PRODUCT_ID);
 });
 
 test('RevenueCat adapter purchases monthly, the pack, and restores plus', async () => {

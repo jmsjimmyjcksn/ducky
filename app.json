@@ -3,7 +3,7 @@
     "name": "Ducktin",
     "owner": "jimmytin",
     "slug": "ducktin",
-    "version": "0.2.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "ducktin",
@@ -12,7 +12,57 @@
     "ios": {
       "bundleIdentifier": "com.ducktin.app",
       "userInterfaceStyle": "automatic",
-      "backgroundColor": "#FFFFFF"
+      "backgroundColor": "#FFFFFF",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSContactsUsageDescription": "Ducktin lets you pick a contact so that person's name can be saved on this iPhone. Only the name you pick is kept. Nothing is posted. You can type a name instead.",
+        "NSMicrophoneUsageDescription": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text on this iPhone. The audio is not saved. You can type instead.",
+        "NSSpeechRecognitionUsageDescription": "Ducktin turns your debrief into text on this iPhone. Speech recognition stays on this device. Nothing is sent away. You can type instead."
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyTrackingDomains": [],
+        "NSPrivacyCollectedDataTypes": [
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypePurchaseHistory",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality",
+              "NSPrivacyCollectedDataTypePurposeAnalytics"
+            ]
+          },
+          {
+            "NSPrivacyCollectedDataType": "NSPrivacyCollectedDataTypeCoarseLocation",
+            "NSPrivacyCollectedDataTypeLinked": false,
+            "NSPrivacyCollectedDataTypeTracking": false,
+            "NSPrivacyCollectedDataTypePurposes": [
+              "NSPrivacyCollectedDataTypePurposeAppFunctionality"
+            ]
+          }
+        ],
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": ["CA92.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": ["C617.1", "0A2A.1", "3B52.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace",
+            "NSPrivacyAccessedAPITypeReasons": ["E174.1", "85F4.1"]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
+          }
+        ]
+      }
     },
     "android": {
       "package": "com.ducktin.app",
@@ -46,7 +96,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Ducky only keeps the name you pick. Nothing is posted, and you can type a name instead."
+          "contactsPermission": "Ducktin lets you pick a contact so that person's name can be saved on this iPhone. Only the name you pick is kept. Nothing is posted. You can type a name instead."
         }
       ],
       [
@@ -59,15 +109,15 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Ducky listens only while you record a debrief. You can type instead."
+          "microphonePermission": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text on this iPhone. The audio is not saved. You can type instead."
         }
       ],
       "expo-asset",
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Ducky listens only while you record a debrief. You can type instead.",
-          "speechRecognitionPermission": "Ducky turns your words into text on this phone. Nothing is sent away. You can type instead."
+          "microphonePermission": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text on this iPhone. The audio is not saved. You can type instead.",
+          "speechRecognitionPermission": "Ducktin turns your debrief into text on this iPhone. Speech recognition stays on this device. Nothing is sent away. You can type instead."
         }
       ]
     ],

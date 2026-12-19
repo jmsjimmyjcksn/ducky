@@ -26,7 +26,7 @@ Ducktin is not a CRM. It does not use sales or pipeline language.
 
 Jimmy said to start coding from the v6.1 design on 2026-12-02. This build is for review. It is not published and not submitted to Apple. Widgets, leagues, and a real AI provider are not in this build.
 
-The iOS bundle identifier is `com.ducktin.app`. The Android package uses the same id so Continuous Native Generation does not invent a second one.
+The iOS bundle identifier is `com.ducktin.app`. The Android package uses the same id so Continuous Native Generation does not invent a second one. The app version is `1.0.0`.
 
 On 2026-12-01 Jimmy replaced the navy and gold look with a white and yellow palette taken from the logo. The logo is `assets/images/ducktin-logo.jpg`. The app icon and splash are generated from it. Screen background and splash are white. Tokens are in `src/theme/tokens.ts` and [house rules](docs/house-rules.md).
 
@@ -37,8 +37,10 @@ The v6.1 shell is in this repository for review. It is not published.
 - First run: egg, hatch, name, one chip, first quest, then the daily-peep ask.
 - Tabs: Pond, Quests, Talk, Ducky.
 - Local SQLite stores duckytins, memories, quests, feathers, hearts, and streak. `npm test` checks the Feather, level, heart, streak, and spot maths.
-- Five free spots. Spot packs and the monthly plan sit behind an entitlement interface. RevenueCat is used when a development build has `EXPO_PUBLIC_REVENUECAT_IOS_KEY`. Web, Expo Go, and an unset key keep the mocked store. The free trial flag is off.
-- Voice Debrief has an unlimited count-up timer, a typed fallback, and Quack & Save for +50 Feathers. Speech recognition and AI extraction are interfaces with local stand-ins.
+- Five free spots. Spot packs and the monthly plan sit behind an entitlement interface. RevenueCat is used when a development build has `EXPO_PUBLIC_REVENUECAT_IOS_KEY`. The default offering expects product `MTM_SUB` (`$rc_monthly`, `plus`, $4.99/mo, no free trial) and consumable `DUCKTIN_SPOTS_5` (`$rc_custom_spots_pack`, $2.99, +5 spots). Web, Expo Go, and an unset key keep the mocked store and show that no payment is taken. Restore Purchases is on Settings and the Subscription screen. The free trial flag is off.
+- Voice Debrief has an unlimited count-up timer, a typed fallback, and Quack & Save for +50 Feathers. Speech is turned into text on the iPhone, and the audio is not saved. Extraction is a local stand-in. No OpenRouter or other AI key is in the binary.
+- Privacy, Terms, and Support URLs live in `src/content/links.ts` so the live pages can be dropped in once they are published.
+- A duckytin can be deleted from their dossier after a confirmation. That removes the person and their memories and quests from local SQLite.
 - Design tokens in `src/theme/tokens.ts`. Copy lives in `src/content/strings.ts`. Ducky is only the transparent logo.
 
 ## Run

@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 
 import { AppText, Button, Card, Screen } from '@/components/ui';
+import { legalLinks } from '@/content/links';
+import { openLegalUrl } from '@/content/open-legal';
 import { strings } from '@/content/strings';
 import { parseBackup, type BackupIssue } from '@/data/backup';
 import { useData } from '@/data/provider';
@@ -69,6 +71,13 @@ export default function PrivacyScreen() {
       }
     })();
   };
+  const openOrExplain = (url: string, fallback: string) => {
+    void openLegalUrl(url).then((opened) => {
+      if (!opened) {
+        setNote(fallback);
+      }
+    });
+  };
   return (
     <Screen
       footer={
@@ -81,7 +90,12 @@ export default function PrivacyScreen() {
             }}
           />
           <Button label={strings.importData} tone="outline" onPress={bringBack} />
-          <Button label={strings.readPrivacy} tone="ghost" onPress={() => setNote(strings.privacyPolicy)} />
+          <Button
+            label={strings.readPrivacy}
+            tone="ghost"
+            onPress={() => openOrExplain(legalLinks.privacyPolicy, strings.privacyPolicy)}
+          />
+          {note ? <AppText center>{note}</AppText> : null}
         </>
       }>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}>
@@ -102,9 +116,14 @@ export default function PrivacyScreen() {
         <AppText muted>{strings.memoriesWhy}</AppText>
         <AppText weight="label">{strings.contacts}</AppText>
         <AppText muted>{strings.contactsWhyShort}</AppText>
+        <AppText weight="label">{strings.backupTitle}</AppText>
+        <AppText muted>{strings.backupWhy}</AppText>
+        <AppText weight="label">{strings.subscriptionSpots}</AppText>
+        <AppText muted>{strings.purchasesWhy}</AppText>
       </Card>
       <AppText muted>{strings.importHint}</AppText>
-      {note ? <AppText>{note}</AppText> : null}
+      <Button label={strings.termsOfUse} tone="ghost" onPress={() => openOrExplain(legalLinks.termsOfUse, strings.legalSoon)} />
+      <Button label={strings.support} tone="ghost" onPress={() => openOrExplain(legalLinks.support, strings.legalSoon)} />
     </Screen>
   );
 }
