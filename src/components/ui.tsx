@@ -55,16 +55,17 @@ export function Screen({
   return (
     <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScrollView
+        style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: space.screen,
           paddingTop: insets.top + 8,
-          paddingBottom: (footer ? 16 : insets.bottom + 24) + (tabbed ? 96 : 0),
+          paddingBottom: (footer ? 16 : insets.bottom + 24) + (tabbed ? 12 : 0),
           gap: 12,
         }}>
         {children}
       </ScrollView>
       {footer ? (
-        <View style={{ paddingHorizontal: space.screen, paddingBottom: insets.bottom + (tabbed ? 88 : 12), gap: 8, backgroundColor: palette.background }}>
+        <View style={{ paddingHorizontal: space.screen, paddingTop: 8, paddingBottom: tabbed ? 8 : insets.bottom + 12, gap: 8, backgroundColor: palette.background }}>
           {footer}
         </View>
       ) : null}

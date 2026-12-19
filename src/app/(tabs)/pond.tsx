@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Ducky } from '@/components/Ducky';
+import { TapDucky } from '@/components/TapDucky';
 import { AppText, Button, Card, ChoiceChip, FeatherChip, GuiltBanner, Hearts, Screen, SpotDots } from '@/components/ui';
 import { groups, lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -41,6 +41,7 @@ export default function PondScreen() {
       lore: snapshot.memories.filter((memory) => memory.duckytinId === person.id),
     })),
   });
+  const sparkDone = profile.sparkDay === today;
   return (
     <Screen
       tabbed
@@ -54,26 +55,48 @@ export default function PondScreen() {
           }}
         />
       }>
-      <AppText size={28} weight="title">
-        {lexicon.collection}
-      </AppText>
-      <Card>
-        <AppText weight="label">{strings.dailySpark}</AppText>
-        <AppText size={13} color={palette.textSecondary}>
-          {strings.dailySparkDetail}
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <TapDucky pose={profile.restMode ? 'sleeping' : 'happy'} size={148} />
+        <AppText size={28} weight="title" center>
+          {people.length === 0 ? strings.emptyPond : lexicon.collection}
         </AppText>
-          <Button
-          label={profile.sparkDay === dayKey(new Date()) ? strings.done : strings.iDidIt}
-          onPress={() => {
-            void repo.completeSpark().then(() => refresh());
-          }}
-        />
-      </Card>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {groups.map((group) => (
-          <ChoiceChip key={group} label={group} selected={filter === group} onPress={() => setFilter(group)} />
-        ))}
+        <AppText center muted>
+          {people.length === 0 ? strings.emptyPondBody : strings.homeHello}
+        </AppText>
       </View>
+      <Button label={strings.talkTo} onPress={() => router.push('/(tabs)/talk')} />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          if (!sparkDone) {
+            void repo.completeSpark().then(() => refresh());
+          }
+        }}
+        style={{
+          minHeight: 44,
+          borderRadius: 22,
+          paddingHorizontal: 14,
+          backgroundColor: palette.surface,
+          borderWidth: 1.5,
+          borderColor: palette.hairline,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}>
+        <AppText size={15} weight="label">
+          {sparkDone ? strings.done : strings.dailySpark}
+        </AppText>
+        <AppText size={13} muted>
+          {sparkDone ? strings.dailySparkDetail : strings.iDidIt}
+        </AppText>
+      </Pressable>
+      {people.length > 1 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {groups.map((group) => (
+            <ChoiceChip key={group} label={group} selected={filter === group} onPress={() => setFilter(group)} />
+          ))}
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <AppText size={13} weight="label" color={palette.textSecondary}>
           {strings.yourFlock}
@@ -104,51 +127,38 @@ export default function PondScreen() {
           onAction={() => router.push(`/person/${drifting.id}`)}
         />
       ) : null}
-      {shown.length === 0 ? (
-        <View style={{ alignItems: 'center', gap: 8 }}>
-          <Ducky pose="happy" size={180} />
-          <AppText size={28} weight="title" center>
-            {strings.emptyPond}
-          </AppText>
-          <AppText center color={palette.textSecondary}>
-            {strings.emptyPondBody}
-          </AppText>
-        </View>
-      ) : (
-        shown.map((person) => {
-          const state = contactLabel(person.lastContactAt, now);
-          return (
-            <Pressable key={person.id} accessibilityRole="button" onPress={() => router.push(`/person/${person.id}`)}>
-              <Card ink>
-                <AppText size={19} weight="label">
-                  {person.name}
+      {shown.map((person) => {
+        const state = contactLabel(person.lastContactAt, now);
+        return (
+          <Pressable key={person.id} accessibilityRole="button" onPress={() => router.push(`/person/${person.id}`)}>
+            <Card ink>
+              <AppText size={19} weight="label">
+                {person.name}
+              </AppText>
+              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 6 }}>
+                <Hearts count={person.hearts} />
+                <AppText size={13} color={palette.textSecondary}>
+                  {state.label}
                 </AppText>
-                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 6 }}>
-                  <Hearts count={person.hearts} />
-                  <AppText size={13} color={palette.textSecondary}>
-                    {state.label}
-                  </AppText>
-                </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
-                  <Button
-                    label={strings.sayHiTo(person.name.split(' ')[0] ?? person.name)}
-                    onPress={() => {
-                      void repo.ping(person.id).then((award) => {
-                        refresh();
-                        if (award.leveledUp) {
-                          router.push(`/level-up?level=${award.level}`);
-                        }
-                      });
-                    }}
-                  />
-                  <FeatherChip amount={lexicon.xpPing} />
-                </View>
-              </Card>
-            </Pressable>
-          );
-        })
-      )}
+              </View>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+                <Button
+                  label={strings.sayHiTo(person.name.split(' ')[0] ?? person.name)}
+                  onPress={() => {
+                    void repo.ping(person.id).then((award) => {
+                      refresh();
+                      if (award.leveledUp) {
+                        router.push(`/level-up?level=${award.level}`);
+                      }
+                    });
+                  }}
+                />
+                <FeatherChip amount={lexicon.xpPing} />
+              </View>
+            </Card>
+          </Pressable>
+        );
+      })}
     </Screen>
   );
 }
-
