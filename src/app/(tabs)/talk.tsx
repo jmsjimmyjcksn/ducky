@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { Ducky } from '@/components/Ducky';
+import { TapDucky } from '@/components/TapDucky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -27,7 +27,7 @@ export default function TalkScreen() {
       <AppText size={40} weight="title" center>
         {lexicon.talkPrompt}
       </AppText>
-      <Ducky pose="quack" size={200} />
+      <TapDucky pose="quack" size={200} />
       <View style={{ alignItems: 'center' }}>
         <Pressable
           accessibilityRole="button"

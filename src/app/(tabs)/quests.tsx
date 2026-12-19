@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
+import { TapDucky } from '@/components/TapDucky';
 import { AppText, Button, Card, FeatherChip, GuiltBanner, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -39,7 +40,7 @@ export default function QuestsScreen() {
         <AppText size={28} weight="title">
           {strings.questsTitle}
         </AppText>
-        <Ducky pose="sleeping" size={200} />
+        <TapDucky pose="sleeping" size={200} />
         <AppText size={28} weight="title" center>
           {strings.restOn}
         </AppText>
@@ -55,7 +56,7 @@ export default function QuestsScreen() {
         <AppText size={28} weight="title">
           {strings.questsTitle}
         </AppText>
-        <Ducky pose="happy" size={200} />
+        <TapDucky pose="happy" size={200} />
         <QuestChest
           done={doneToday}
           ready={ready}
