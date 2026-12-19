@@ -61,8 +61,10 @@ export default function SettingsScreen() {
         <Row
           label={strings.restore}
           onPress={() => {
-            repo.restorePurchases();
-            router.push('/subscription');
+            void repo.restorePurchases().then(() => {
+              refresh();
+              router.push('/subscription');
+            });
           }}
         />
       </Card>

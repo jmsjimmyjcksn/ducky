@@ -1,6 +1,8 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { buildBackup, serializeBackup, type BackupFile } from '@/data/backup';
+import { createMockStore } from '@/purchases/mock';
+import type { EntitlementStore, PurchaseResult } from '@/purchases/types';
 import { dedupeQuests, mergeLore, type LoreFact, type QuestIdea } from '@/debrief/capture';
 import { funConfig } from '@/fun/config';
 import { boostedAmount, chestReady, CHEST_FEATHERS, decorCost, magnetActive, magnetUntil, noteQuestToday, POND_DECOR, trySpendFeathers } from '@/fun/rules';
@@ -168,7 +170,10 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
 }
 
 export class Repository {
-  constructor(private readonly db: SQLiteDatabase) {}
+  constructor(
+    private readonly db: SQLiteDatabase,
+    private readonly store: EntitlementStore = createMockStore(),
+  ) {}
 
   async getProfile() {
     const row = await this.db.getFirstAsync<ProfileRow>('SELECT * FROM profile WHERE id = 1');
@@ -613,16 +618,69 @@ export class Repository {
     await this.db.runAsync('UPDATE profile SET rest_mode = 0, last_action_day = ? WHERE id = 1', today);
   }
 
-  async purchasePack() {
-    await this.db.runAsync('UPDATE profile SET pack_spots = pack_spots + ? WHERE id = 1', featherAwards.packSlots);
+  async purchasePack(): Promise<PurchaseResult> {
+    const result = await this.store.purchasePack();
+    if (result.ok && result.packGranted > 0) {
+      await this.db.runAsync('UPDATE profile SET pack_spots = pack_spots + ? WHERE id = 1', result.packGranted);
+    }
+    return result;
   }
 
-  async subscribeMonthly() {
-    await this.db.runAsync("UPDATE profile SET plan = 'monthly', monthly_bonuses = monthly_bonuses + ? WHERE id = 1", featherAwards.monthlyBonus);
+  async subscribeMonthly(): Promise<PurchaseResult> {
+    const result = await this.store.purchaseMonthly();
+    if (!result.ok) {
+      return result;
+    }
+    if (this.store.mode === 'mock') {
+      await this.db.runAsync(
+        "UPDATE profile SET plan = 'monthly', monthly_bonuses = monthly_bonuses + ? WHERE id = 1",
+        featherAwards.monthlyBonus,
+      );
+      return result;
+    }
+    await this.applyStorePlan(result.plan);
+    return result;
   }
 
-  async restorePurchases() {
-    // Mock store. The local plan is already what this phone has.
+  async restorePurchases(): Promise<PurchaseResult> {
+    const result = await this.store.restore();
+    if (result.ok && this.store.mode === 'revenuecat') {
+      await this.applyStorePlan(result.plan);
+    }
+    return result;
+  }
+
+  /**
+   * Refresh the monthly plan from the store. A lapse only drops the plan.
+   * People, memories, pack spots, and Debrief stay on this phone.
+   */
+  async syncEntitlements() {
+    if (this.store.mode !== 'revenuecat') {
+      return;
+    }
+    const snapshot = await this.store.sync();
+    if (!snapshot) {
+      return;
+    }
+    await this.applyStorePlan(snapshot.plan);
+  }
+
+  private async applyStorePlan(plan: 'free' | 'monthly') {
+    const profile = await this.getProfile();
+    if (plan === 'monthly') {
+      if (profile.plan === 'monthly') {
+        return;
+      }
+      const bonus = profile.monthlyBonuses > 0 ? 0 : featherAwards.monthlyBonus;
+      await this.db.runAsync(
+        "UPDATE profile SET plan = 'monthly', monthly_bonuses = monthly_bonuses + ? WHERE id = 1",
+        bonus,
+      );
+      return;
+    }
+    if (profile.plan === 'monthly') {
+      await this.db.runAsync("UPDATE profile SET plan = 'free' WHERE id = 1");
+    }
   }
 
   async exportJson() {

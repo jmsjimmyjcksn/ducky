@@ -16,9 +16,9 @@ export default function SpotsScreen() {
           <Button
             label={strings.chooseMonthly}
             onPress={() => {
-              void repo.subscribeMonthly().then(() => {
+              void repo.subscribeMonthly().then((result) => {
                 refresh();
-                setNote('Monthly spots were added on this phone. No payment was taken.');
+                setNote(result.message);
               });
             }}
           />
@@ -26,9 +26,9 @@ export default function SpotsScreen() {
             label={strings.getPack}
             tone="outline"
             onPress={() => {
-              void repo.purchasePack().then(() => {
+              void repo.purchasePack().then((result) => {
                 refresh();
-                setNote('Five spots were added on this phone. No payment was taken.');
+                setNote(result.message);
               });
             }}
           />

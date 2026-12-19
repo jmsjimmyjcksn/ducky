@@ -12,7 +12,7 @@ export default function SubscriptionScreen() {
   const profile = snapshot.profile;
   const used = snapshot.people.length;
   const limit = spotLimit({ plan: profile.plan, packSpots: profile.packSpots, monthlyBonuses: profile.monthlyBonuses });
-  const [note, setNote] = useState(strings.restored);
+  const [note, setNote] = useState<string>(strings.restored);
   return (
     <Screen footer={<Button label={strings.seeOptions} onPress={() => router.push('/spots')} />}>
       <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}>
@@ -41,9 +41,9 @@ export default function SubscriptionScreen() {
         label={strings.restore}
         tone="outline"
         onPress={() => {
-          void repo.restorePurchases().then(() => {
+          void repo.restorePurchases().then((result) => {
             refresh();
-            setNote(strings.restored);
+            setNote(result.message);
           });
         }}
       />
