@@ -10,6 +10,7 @@ import { useData } from '@/data/provider';
 import { chestReady } from '@/fun/rules';
 import { DuckyHop } from '@/fun/ui';
 import { dayKey, sortQuestsByEase } from '@/game/rules';
+import { plusFeatherAward } from '@/plus/perks';
 import { questRewardProgress } from '@/rewards/unlock';
 import { usePalette } from '@/theme/palette';
 
@@ -41,7 +42,8 @@ export default function QuestsScreen() {
     };
   }, [repo, tick, today]);
   const ready = chestReady(doneToday, chestDay, today);
-  const reward = questRewardProgress(questsCompleted, owned);
+  const reward = questRewardProgress(questsCompleted, owned, profile.plan === 'monthly');
+  const plus = profile.plan === 'monthly';
   const finish = (id: string) => {
     setHop((value) => value + 1);
     void repo.completeQuest(id).then((award) => {
@@ -77,7 +79,10 @@ export default function QuestsScreen() {
         <AppText size={32} weight="display">
           {strings.questsTitle}
         </AppText>
-        <Badge label={strings.questCount(open.length)} />
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          {plus ? <Badge label={strings.plusBoost} tone="yellow" /> : null}
+          <Badge label={strings.questCount(open.length)} />
+        </View>
       </View>
       <Card>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -143,7 +148,7 @@ export default function QuestsScreen() {
           <Card>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
               <Badge label={`${first.energyMinutes} min`} />
-              <FeatherChip amount={first.feathers} />
+              <FeatherChip amount={plusFeatherAward(first.feathers, plus)} />
             </View>
             <AppText size={26} weight="title">
               {first.title}
@@ -180,7 +185,7 @@ export default function QuestsScreen() {
             <Card key={quest.id}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Badge label={`${quest.energyMinutes} min`} />
-                <FeatherChip amount={quest.feathers} />
+                <FeatherChip amount={plusFeatherAward(quest.feathers, plus)} />
               </View>
               <AppText size={20} weight="title">
                 {quest.title}

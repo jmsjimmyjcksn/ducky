@@ -9,6 +9,7 @@ import { funConfig } from '@/fun/config';
 import { boostedAmount, chestReady, CHEST_FEATHERS, decorCost, magnetActive, magnetUntil, noteQuestToday, POND_DECOR, trySpendFeathers } from '@/fun/rules';
 import { DEFAULT_LOOK, type EquippedLook, type RewardItem } from '@/rewards/catalog';
 import { equipItem, mergeUnlocked, newlyUnlocked, sanitizeLook, starterUnlocked } from '@/rewards/unlock';
+import { applyStreakWithShields, isPlusPlan, monthlyPlusDrop, plusFeatherAward, refillPlusShields } from '@/plus/perks';
 import type {
   DebriefDraft,
   Duckytin,
@@ -18,7 +19,6 @@ import type {
   Starter,
 } from '@/data/types';
 import {
-  applyStreak,
   awardFeathers,
   canAddDuckytin,
   dayKey,
@@ -165,7 +165,11 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       equipped_look TEXT NOT NULL DEFAULT '',
       pending_rewards TEXT NOT NULL DEFAULT '',
       quests_completed INTEGER NOT NULL DEFAULT 0,
-      quest_run INTEGER NOT NULL DEFAULT 0
+      quest_run INTEGER NOT NULL DEFAULT 0,
+      plus_shields INTEGER NOT NULL DEFAULT 0,
+      plus_shield_month TEXT,
+      plus_drop_month TEXT,
+      shield_notice TEXT
     );
     INSERT OR IGNORE INTO fun (id) VALUES (1);
   `);
@@ -179,6 +183,10 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   await ensureColumn(db, 'fun', 'pending_rewards', "ALTER TABLE fun ADD COLUMN pending_rewards TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'fun', 'quests_completed', 'ALTER TABLE fun ADD COLUMN quests_completed INTEGER NOT NULL DEFAULT 0');
   await ensureColumn(db, 'fun', 'quest_run', 'ALTER TABLE fun ADD COLUMN quest_run INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'fun', 'plus_shields', 'ALTER TABLE fun ADD COLUMN plus_shields INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'fun', 'plus_shield_month', 'ALTER TABLE fun ADD COLUMN plus_shield_month TEXT');
+  await ensureColumn(db, 'fun', 'plus_drop_month', 'ALTER TABLE fun ADD COLUMN plus_drop_month TEXT');
+  await ensureColumn(db, 'fun', 'shield_notice', 'ALTER TABLE fun ADD COLUMN shield_notice TEXT');
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS draft (
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -212,15 +220,24 @@ export class Repository {
     if (profile.restMode) {
       return;
     }
-    const next = applyStreak(
+    await this.refreshPlusPerks(today);
+    const fun = await this.getFun();
+    const next = applyStreakWithShields(
       { count: profile.streakCount, freezes: profile.streakFreezes, lastDay: profile.lastActionDay },
+      fun.plusShields,
       today,
+      isPlusPlan(profile.plan),
     );
     await this.db.runAsync(
       'UPDATE profile SET streak_count = ?, streak_freezes = ?, last_action_day = ? WHERE id = 1',
       next.count,
       next.freezes,
       next.lastDay,
+    );
+    await this.db.runAsync(
+      'UPDATE fun SET plus_shields = ?, shield_notice = ? WHERE id = 1',
+      next.shields,
+      next.notice,
     );
   }
 
@@ -377,7 +394,7 @@ export class Repository {
         person.id,
       );
     }
-    const award = await this.awardBase(quest.feathers);
+    const award = await this.awardPlusEligible(quest.feathers);
     await this.touchStreak();
     await this.db.runAsync('UPDATE profile SET ring_progress = MIN(5, ring_progress + 1) WHERE id = 1');
     const today = dayKey(new Date());
@@ -550,7 +567,9 @@ export class Repository {
     await this.noteContact(personId);
     await this.touchStreak();
     const latest = await this.getProfile();
-    const award = await this.saveFeathers(awardFeathers(latest.feathers, featherAwards.debrief));
+    const award = await this.saveFeathers(
+      awardFeathers(latest.feathers, plusFeatherAward(featherAwards.debrief, isPlusPlan(latest.plan))),
+    );
     await this.startBoost('magnet');
     await this.clearDraft();
     const unlocked = await this.evaluateRewards();
@@ -570,8 +589,12 @@ export class Repository {
       pending_rewards: string | null;
       quests_completed: number | null;
       quest_run: number | null;
+      plus_shields: number | null;
+      plus_shield_month: string | null;
+      plus_drop_month: string | null;
+      shield_notice: string | null;
     }>(
-      'SELECT boost_until, boost_kind, quests_today, quests_day, chest_day, owned_decor, unlocked_rewards, equipped_look, pending_rewards, quests_completed, quest_run FROM fun WHERE id = 1',
+      'SELECT boost_until, boost_kind, quests_today, quests_day, chest_day, owned_decor, unlocked_rewards, equipped_look, pending_rewards, quests_completed, quest_run, plus_shields, plus_shield_month, plus_drop_month, shield_notice FROM fun WHERE id = 1',
     );
     const unlockedRewards = mergeUnlocked(
       (row?.unlocked_rewards ?? '').split(',').filter((id) => id.length > 0),
@@ -599,6 +622,10 @@ export class Repository {
       pendingRewards: (row?.pending_rewards ?? '').split(',').filter((id) => id.length > 0),
       questsCompleted: row?.quests_completed ?? 0,
       questRun: row?.quest_run ?? 0,
+      plusShields: row?.plus_shields ?? 0,
+      plusShieldMonth: row?.plus_shield_month ?? null,
+      plusDropMonth: row?.plus_drop_month ?? null,
+      shieldNotice: row?.shield_notice ?? null,
     };
   }
 
@@ -617,6 +644,7 @@ export class Repository {
     const earned = newlyUnlocked(
       { questsCompleted: doneCount, questRun: fun.questRun, streakCount: profile.streakCount },
       fun.unlockedRewards,
+      isPlusPlan(profile.plan),
     );
     if (earned.length === 0) {
       if (fun.unlockedRewards.join(',') !== starterUnlocked().join(',') && fun.unlockedRewards.length === 0) {
@@ -669,6 +697,41 @@ export class Repository {
   private async awardBase(base: number) {
     const profile = await this.getProfile();
     return this.saveFeathers(awardFeathers(profile.feathers, await this.boostAmount(base)));
+  }
+
+  private async awardPlusEligible(base: number) {
+    const profile = await this.getProfile();
+    const boosted = await this.boostAmount(base);
+    return this.saveFeathers(awardFeathers(profile.feathers, plusFeatherAward(boosted, isPlusPlan(profile.plan))));
+  }
+
+  async refreshPlusPerks(today = dayKey(new Date())) {
+    const profile = await this.getProfile();
+    const fun = await this.getFun();
+    const plus = isPlusPlan(profile.plan);
+    const shields = refillPlusShields(fun.plusShields, fun.plusShieldMonth, today, plus);
+    await this.db.runAsync(
+      'UPDATE fun SET plus_shields = ?, plus_shield_month = ? WHERE id = 1',
+      shields.shields,
+      shields.month,
+    );
+    const drop = monthlyPlusDrop(fun.unlockedRewards, today, fun.plusDropMonth, plus);
+    if (drop.item) {
+      const unlocked = mergeUnlocked(fun.unlockedRewards, [drop.item]);
+      const pending = [...new Set([...fun.pendingRewards, drop.item.id])];
+      await this.db.runAsync(
+        'UPDATE fun SET unlocked_rewards = ?, pending_rewards = ?, plus_drop_month = ? WHERE id = 1',
+        unlocked.join(','),
+        pending.join(','),
+        drop.month,
+      );
+    } else if (plus && drop.month) {
+      await this.db.runAsync('UPDATE fun SET plus_drop_month = ? WHERE id = 1', drop.month);
+    }
+  }
+
+  async clearShieldNotice() {
+    await this.db.runAsync('UPDATE fun SET shield_notice = NULL WHERE id = 1');
   }
 
   private async startBoost(kind: 'magnet' | 'spark') {
@@ -744,6 +807,8 @@ export class Repository {
       return result;
     }
     await this.applyStorePlan('monthly');
+    await this.refreshPlusPerks();
+    await this.evaluateRewards();
     return result;
   }
 
@@ -767,6 +832,7 @@ export class Repository {
       }
     }
     await this.refreshMonthlySpots();
+    await this.refreshPlusPerks();
   }
 
   /** Keep monthly at 25 spots, plus 5 for each later month. Never stack a second subscribe. */
@@ -797,6 +863,7 @@ export class Repository {
       return;
     }
     if (profile.plan === 'monthly') {
+      // A lapse only drops Plus perks. Closet items already earned stay on this phone.
       await this.db.runAsync("UPDATE profile SET plan = 'free' WHERE id = 1");
     }
   }

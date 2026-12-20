@@ -66,6 +66,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           const store = await createEntitlementStore();
           const next = new Repository(db, store);
           await next.syncEntitlements();
+          await next.refreshPlusPerks();
           await next.evaluateRewards();
           const snap = await readSnapshot(next);
           if (!cancelled) {

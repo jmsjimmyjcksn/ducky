@@ -32,9 +32,9 @@ export function starterUnlocked(): string[] {
   return [...STARTER_REWARD_IDS];
 }
 
-export function newlyUnlocked(progress: RewardProgress, owned: string[]): RewardItem[] {
+export function newlyUnlocked(progress: RewardProgress, owned: string[], isPlus = false): RewardItem[] {
   const have = new Set(owned);
-  return REWARDS.filter((item) => !have.has(item.id) && triggerMet(item.trigger, progress));
+  return REWARDS.filter((item) => !have.has(item.id) && triggerMet(item.trigger, progress) && (!item.plusOnly || isPlus));
 }
 
 export function mergeUnlocked(owned: string[], earned: RewardItem[]): string[] {
@@ -48,18 +48,18 @@ export function mergeUnlocked(owned: string[], earned: RewardItem[]): string[] {
   return [...next];
 }
 
-export function nextQuestReward(questsCompleted: number, owned: string[]): RewardItem | null {
+export function nextQuestReward(questsCompleted: number, owned: string[], isPlus = false): RewardItem | null {
   const have = new Set(owned);
-  const upcoming = REWARDS.filter((item) => item.trigger.kind === 'quests' && !have.has(item.id)).sort((a, b) => {
+  const upcoming = REWARDS.filter((item) => item.trigger.kind === 'quests' && !have.has(item.id) && (!item.plusOnly || isPlus)).sort((a, b) => {
     const left = a.trigger.kind === 'quests' ? a.trigger.count : 0;
     const right = b.trigger.kind === 'quests' ? b.trigger.count : 0;
     return left - right;
   });
-  return upcoming[0] ?? REWARDS.find((item) => item.trigger.kind === 'quests' && item.trigger.count > questsCompleted) ?? null;
+  return upcoming[0] ?? REWARDS.find((item) => item.trigger.kind === 'quests' && item.trigger.count > questsCompleted && (!item.plusOnly || isPlus)) ?? null;
 }
 
-export function questRewardProgress(questsCompleted: number, owned: string[]): { done: number; goal: number; label: string } {
-  const next = nextQuestReward(questsCompleted, owned);
+export function questRewardProgress(questsCompleted: number, owned: string[], isPlus = false): { done: number; goal: number; label: string } {
+  const next = nextQuestReward(questsCompleted, owned, isPlus);
   if (!next || next.trigger.kind !== 'quests') {
     return { done: questsCompleted, goal: Math.max(questsCompleted, 1), label: 'Closet complete' };
   }

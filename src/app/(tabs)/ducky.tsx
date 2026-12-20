@@ -10,6 +10,7 @@ import { funConfig } from '@/fun/config';
 import { magnetActive, magnetMinutesLeft } from '@/fun/rules';
 import { PondScene } from '@/fun/ui';
 import { awardFeathers } from '@/game/rules';
+import { isPlusPlan } from '@/plus/perks';
 import { REWARDS, DEFAULT_LOOK } from '@/rewards/catalog';
 import { equippedSummary } from '@/rewards/unlock';
 import { usePalette } from '@/theme/palette';
@@ -27,6 +28,8 @@ export default function DuckyScreen() {
   const [look, setLook] = useState(DEFAULT_LOOK);
   const [unlocked, setUnlocked] = useState(3);
   const [pending, setPending] = useState(0);
+  const [shields, setShields] = useState(0);
+  const [shieldNotice, setShieldNotice] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     void repo.getFun().then((fun) => {
@@ -37,6 +40,8 @@ export default function DuckyScreen() {
         setLook(fun.equippedLook);
         setUnlocked(fun.unlockedRewards.length);
         setPending(fun.pendingRewards.length);
+        setShields(fun.plusShields);
+        setShieldNotice(fun.shieldNotice);
       }
     });
     return () => {
@@ -44,6 +49,7 @@ export default function DuckyScreen() {
     };
   }, [repo, tick]);
   const magnetOn = funConfig.boost === 'magnet' && boostKind === 'magnet' && magnetActive(boostUntil, now);
+  const plus = isPlusPlan(profile.plan);
   return (
     <Screen tabbed>
       <View style={{ gap: 8 }}>
@@ -53,6 +59,7 @@ export default function DuckyScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Badge label={`${profile.streakCount}-day streak`} tone="tangerine" />
           <Badge label={`${profile.feathers} Feathers`} tone="tangerine" />
+          {plus ? <Badge label={strings.plusBoost} tone="yellow" /> : null}
         </View>
       </View>
       <Card>
@@ -62,6 +69,28 @@ export default function DuckyScreen() {
             {equippedSummary(look)}
           </AppText>
         </View>
+      </Card>
+      {shieldNotice ? (
+        <GuiltBanner
+          title={shieldNotice}
+          detail="Your streak stayed warm. A quiet day is okay."
+          action="Thanks"
+          onAction={() => {
+            void repo.clearShieldNotice().then(() => {
+              setShieldNotice(null);
+              refresh();
+            });
+          }}
+        />
+      ) : null}
+      <Card>
+        <AppText size={18} weight="label">
+          {plus ? strings.plusShields(shields) : 'Streak Shields'}
+        </AppText>
+        <AppText size={14} muted>
+          {plus ? 'Plus refills 2 Streak Shields each month. A missed day uses one, gently.' : strings.plusShieldPreview}
+        </AppText>
+        {!plus ? <Button label="See Plus" tone="outline" onPress={() => router.push('/spots')} /> : null}
       </Card>
       <Pressable accessibilityRole="button" onPress={() => router.push('/closet')}>
         <Card>

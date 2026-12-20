@@ -40,8 +40,13 @@ test('quest, run, and streak triggers unlock the matching closet gifts', () => {
   const owned = mergeUnlocked(starterUnlocked(), newlyUnlocked({ questsCompleted: 3, questRun: 3, streakCount: 2 }, starterUnlocked()));
   assert.ok(owned.includes('bucket-hat'));
   assert.ok(owned.includes('sparkle-mittens'));
-  assert.ok(owned.includes('paper-airplane'));
+  assert.equal(owned.includes('paper-airplane'), false);
   assert.ok(owned.includes('rain-boots'));
+  const plusOwned = mergeUnlocked(
+    starterUnlocked(),
+    newlyUnlocked({ questsCompleted: 3, questRun: 3, streakCount: 2 }, starterUnlocked(), true),
+  );
+  assert.ok(plusOwned.includes('paper-airplane'));
   assert.equal(unlockLabel({ kind: 'quests', count: 3 }), 'Complete 3 quests');
   assert.equal(unlockLabel({ kind: 'streak', days: 7 }), '7-day streak');
 });

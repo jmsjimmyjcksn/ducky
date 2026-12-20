@@ -12,10 +12,12 @@ import { usePalette } from '@/theme/palette';
 
 export default function ClosetScreen() {
   const palette = usePalette();
-  const { repo, refresh, tick } = useData();
+  const { repo, refresh, snapshot, tick } = useData();
+  const plus = snapshot.profile.plan === 'monthly';
   const [category, setCategory] = useState<RewardCategory>('Hats');
   const [owned, setOwned] = useState<string[]>([]);
   const [look, setLook] = useState<EquippedLook>(DEFAULT_LOOK);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     void repo.getFun().then((fun) => {
@@ -29,6 +31,17 @@ export default function ClosetScreen() {
     };
   }, [repo, tick]);
   const items = REWARDS.filter((item) => item.category === category);
+  const previewItem = previewId ? REWARDS.find((item) => item.id === previewId) : null;
+  const previewLook = previewItem
+    ? {
+        ...look,
+        ...(previewItem.category === 'Hats' ? { hat: previewItem.id } : {}),
+        ...(previewItem.category === 'Accessories' ? { accessory: previewItem.id } : {}),
+        ...(previewItem.category === 'Shoes' ? { shoes: previewItem.id } : {}),
+        ...(previewItem.category === 'Wings' ? { wings: previewItem.id } : {}),
+        ...(previewItem.category === 'Backgrounds' ? { background: previewItem.id } : {}),
+      }
+    : look;
   return (
     <Screen footer={<Button label="Wear it" onPress={() => router.back()} />}>
       <AppText size={32} weight="display">
@@ -36,9 +49,9 @@ export default function ClosetScreen() {
       </AppText>
       <Card>
         <View style={{ alignItems: 'center', gap: 10 }}>
-          <DuckyLook look={look} size={200} rounded={false} />
+          <DuckyLook look={previewLook} size={200} rounded={false} />
           <AppText size={14} muted center>
-            {equippedSummary(look)}
+            {previewItem ? `Preview · ${previewItem.name}` : equippedSummary(look)}
           </AppText>
           <Badge label={`${owned.length}/${REWARDS.length}`} tone="cream" />
         </View>
@@ -69,17 +82,24 @@ export default function ClosetScreen() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
         {items.map((item) => {
           const unlocked = owned.includes(item.id);
+          const plusLocked = Boolean(item.plusOnly) && !unlocked && !plus;
           const slot = categorySlot(item.category);
           const equipped = slot === 'background' ? look.background === item.id : look[slot] === item.id;
           return (
             <Pressable
               key={item.id}
               accessibilityRole="button"
-              disabled={!unlocked}
               onPress={() => {
-                if (!unlocked) {
+                if (plusLocked) {
+                  setPreviewId(item.id);
+                  router.push('/spots');
                   return;
                 }
+                if (!unlocked) {
+                  setPreviewId(item.id);
+                  return;
+                }
+                setPreviewId(null);
                 void repo.equipReward(item.id).then((next) => {
                   setLook(next);
                   refresh();
@@ -93,18 +113,24 @@ export default function ClosetScreen() {
                 backgroundColor: unlocked ? palette.white : palette.canvas,
                 padding: 12,
                 gap: 6,
-                opacity: unlocked ? 1 : 0.72,
+                opacity: unlocked ? 1 : 0.78,
                 minHeight: 132,
               }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
                 <AppText size={22}>{unlocked ? item.glyph : '🔒'}</AppText>
-                {equipped ? <Badge label="Equipped" tone="yellow" /> : <Badge label={item.rarity} tone="cream" />}
+                {equipped ? (
+                  <Badge label="Equipped" tone="yellow" />
+                ) : item.plusOnly ? (
+                  <Badge label="Plus" tone="tangerine" />
+                ) : (
+                  <Badge label={item.rarity} tone="cream" />
+                )}
               </View>
               <AppText size={16} weight="label">
                 {item.name}
               </AppText>
               <AppText size={12} muted>
-                {unlocked ? (equipped ? 'Tap to take off' : 'Tap to wear') : unlockLabel(item.trigger)}
+                {unlocked ? (equipped ? 'Tap to take off' : 'Tap to wear') : plusLocked ? 'Plus exclusive · tap to preview Plus' : unlockLabel(item.trigger)}
               </AppText>
             </Pressable>
           );

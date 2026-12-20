@@ -100,7 +100,10 @@ export default function SpotsScreen() {
             </AppText>
             <Badge label="Popular" tone="tangerine" />
           </View>
-          <AppText size={14}>{strings.monthlySub}</AppText>
+          <AppText size={14}>{strings.plusPerkSpots}</AppText>
+          <AppText size={14}>{strings.plusPerkCloset}</AppText>
+          <AppText size={14}>{strings.plusPerkFeathers}</AppText>
+          <AppText size={14}>{strings.plusPerkShields}</AppText>
         </View>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={() => setSelected('pack')}>
