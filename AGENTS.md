@@ -35,18 +35,18 @@ Before declaring any task done, run `npx expo lint` and `npx tsc --noEmit`. A ta
 
 The skeleton in this repository is the start of the app: Expo Router, tab placeholders, an empty local SQLite module, and design tokens in `src/theme/tokens.ts`. There is no onboarding and no database schema yet.
 
-Jimmy set this palette on 2026-12-01. It replaces the earlier navy and gold look. Text on yellow, deeper yellow, or beak is near-black. White text is not used on yellow. Drifting stays soft amber.
+Jimmy set this palette on 2026-12-20. Text on yellow or tangerine is charcoal. White text is not used on yellow. Drifting stays a soft tangerine signal.
 
 | Token | Value | Role |
 | --- | --- | --- |
-| background | `#FFFFFF` | Screen background |
-| surface | `#FFF9E6` | Warm off-white cards |
-| yellow | `#F7DB56` | Primary duck yellow |
-| yellowDeep | `#E4B948` | Pressed and shaded yellow |
-| beak | `#ED8E3E` | Accents and warnings |
-| text | `#0D0000` | Near-black text, including text on yellow |
-| textSecondary | `#5A5240` | Secondary text |
-| blue | `#387FF5` | Links and small highlights |
-| softAmber | `#E8A13A` | Drifting |
+| background | `#F5F6F8` | Screen background |
+| surface | `#FFFFFF` | Cards |
+| yellow | `#FFD447` | Primary duck yellow |
+| cream | `#FFF6D6` | Warm cream tint |
+| tangerine | `#FF9E3D` | Accents and drifting |
+| blush | `#FFA3A3` | Hearts |
+| text | `#3F424A` | Primary charcoal ink |
+| textSecondary | `#6B707A` | Secondary text |
+| border | `#E2E4E9` | Subtle borders |
 
-Fonts: Anton, Archivo Bold, Inter.
+Fonts: Rubik, Plus Jakarta Sans, Source Code Pro.

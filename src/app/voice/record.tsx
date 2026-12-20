@@ -1,17 +1,16 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { DebriefRecorder } from '@/components/DebriefRecorder';
 import { Ducky } from '@/components/Ducky';
-import { AppText, Button, Screen } from '@/components/ui';
+import { AppText, Badge, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { mockExtract } from '@/debrief/extract';
 import { startAppleSpeech, type SpeechSession } from '@/debrief/speech';
 import { useReduceMotion } from '@/motion/useMotion';
 import { usePalette } from '@/theme/palette';
-import { colors } from '@/theme/tokens';
 
 function clock(total: number): string {
   const minutes = Math.floor(total / 60);
@@ -75,32 +74,70 @@ export default function RecordScreen() {
         />
       }>
       <DebriefRecorder onUri={() => undefined} />
-      <AppText weight="label" center>
-        {strings.listening}
-      </AppText>
-      <Ducky pose="quack" size={160} />
-      <AppText size={60} weight="title" center>
-        {clock(seconds)}
-      </AppText>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 4, height: 72 }}>
-        {Array.from({ length: reduce ? 8 : 18 }, (_, index) => (
-          <View
-            key={index}
-            style={{
-              width: 6,
-              height: 12 + ((index * 17) % 48),
-              borderRadius: 3,
-              backgroundColor: index < 8 ? palette.text : colors.yellow,
-              borderWidth: index < 8 ? 0 : 1.5,
-              borderColor: colors.text,
-            }}
-          />
-        ))}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Badge label={strings.listening} tone="yellow" />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cancel recording"
+          onPress={() => {
+            void sessionRef.current?.stop();
+            router.back();
+          }}
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: palette.border,
+            backgroundColor: palette.white,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <AppText size={18} weight="label">
+            ×
+          </AppText>
+        </Pressable>
       </View>
-      <AppText center>{strings.noRush}</AppText>
-      <AppText center muted>
-        {speechOn ? strings.speechListening : strings.speechUnavailable}
-      </AppText>
+      <View style={{ alignItems: 'center', gap: 16, paddingVertical: 12 }}>
+        <View
+          style={{
+            width: 160,
+            height: 160,
+            borderRadius: 80,
+            borderWidth: 2,
+            borderColor: palette.border,
+            backgroundColor: palette.white,
+            alignItems: 'center',
+            justifyContent: 'center',
+            overflow: 'hidden',
+          }}>
+          <Ducky pose="quack" size={148} />
+        </View>
+        <AppText size={32} weight="mono" center>
+          {clock(seconds)}
+        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 64 }}>
+          {Array.from({ length: reduce ? 8 : 13 }, (_, index) => (
+            <View
+              key={index}
+              style={{
+                width: 8,
+                height: 16 + ((index * 11) % 48),
+                borderRadius: 4,
+                backgroundColor: index < 6 ? palette.text : palette.yellow,
+              }}
+            />
+          ))}
+        </View>
+        <AppText size={16} weight="label" center>
+          {strings.noRush}
+        </AppText>
+      </View>
+      <Card>
+        <AppText size={14} muted>
+          {speechOn ? strings.speechListening : strings.speechUnavailable}
+        </AppText>
+      </Card>
     </Screen>
   );
 }

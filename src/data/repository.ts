@@ -7,6 +7,8 @@ import type { EntitlementStore, PurchaseResult } from '@/purchases/types';
 import { dedupeQuests, mergeLore, type LoreFact, type QuestIdea } from '@/debrief/capture';
 import { funConfig } from '@/fun/config';
 import { boostedAmount, chestReady, CHEST_FEATHERS, decorCost, magnetActive, magnetUntil, noteQuestToday, POND_DECOR, trySpendFeathers } from '@/fun/rules';
+import { DEFAULT_LOOK, type EquippedLook, type RewardItem } from '@/rewards/catalog';
+import { equipItem, mergeUnlocked, newlyUnlocked, sanitizeLook, starterUnlocked } from '@/rewards/unlock';
 import type {
   DebriefDraft,
   Duckytin,
@@ -158,7 +160,12 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       quests_today INTEGER NOT NULL DEFAULT 0,
       quests_day TEXT,
       chest_day TEXT,
-      owned_decor TEXT NOT NULL DEFAULT ''
+      owned_decor TEXT NOT NULL DEFAULT '',
+      unlocked_rewards TEXT NOT NULL DEFAULT 'quiet-white,cozy-beanie,tiny-bowtie',
+      equipped_look TEXT NOT NULL DEFAULT '',
+      pending_rewards TEXT NOT NULL DEFAULT '',
+      quests_completed INTEGER NOT NULL DEFAULT 0,
+      quest_run INTEGER NOT NULL DEFAULT 0
     );
     INSERT OR IGNORE INTO fun (id) VALUES (1);
   `);
@@ -167,6 +174,11 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   await ensureColumn(db, 'memories', 'source', "ALTER TABLE memories ADD COLUMN source TEXT NOT NULL DEFAULT 'note'");
   await ensureColumn(db, 'memories', 'about_date', 'ALTER TABLE memories ADD COLUMN about_date TEXT');
   await ensureColumn(db, 'fun', 'owned_decor', "ALTER TABLE fun ADD COLUMN owned_decor TEXT NOT NULL DEFAULT ''");
+  await ensureColumn(db, 'fun', 'unlocked_rewards', "ALTER TABLE fun ADD COLUMN unlocked_rewards TEXT NOT NULL DEFAULT 'quiet-white,cozy-beanie,tiny-bowtie'");
+  await ensureColumn(db, 'fun', 'equipped_look', "ALTER TABLE fun ADD COLUMN equipped_look TEXT NOT NULL DEFAULT ''");
+  await ensureColumn(db, 'fun', 'pending_rewards', "ALTER TABLE fun ADD COLUMN pending_rewards TEXT NOT NULL DEFAULT ''");
+  await ensureColumn(db, 'fun', 'quests_completed', 'ALTER TABLE fun ADD COLUMN quests_completed INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'fun', 'quest_run', 'ALTER TABLE fun ADD COLUMN quest_run INTEGER NOT NULL DEFAULT 0');
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS draft (
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -371,12 +383,21 @@ export class Repository {
     const today = dayKey(new Date());
     const fun = await this.getFun();
     const next = noteQuestToday(fun.questsToday, fun.questsDay, today);
-    await this.db.runAsync('UPDATE fun SET quests_today = ?, quests_day = ? WHERE id = 1', next.done, next.day);
-    return { ...award, chestReady: chestReady(next.done, fun.chestDay, today) };
+    const doneCount = await this.countDoneQuests();
+    await this.db.runAsync(
+      'UPDATE fun SET quests_today = ?, quests_day = ?, quests_completed = ?, quest_run = ? WHERE id = 1',
+      next.done,
+      next.day,
+      doneCount,
+      fun.questRun + 1,
+    );
+    const unlocked = await this.evaluateRewards();
+    return { ...award, chestReady: chestReady(next.done, fun.chestDay, today), unlocked };
   }
 
   async snoozeQuest(id: string) {
     await this.db.runAsync("UPDATE quests SET status = 'snoozed' WHERE id = ? AND status = 'open'", id);
+    await this.db.runAsync('UPDATE fun SET quest_run = 0 WHERE id = 1');
   }
 
   private async noteContact(personId: string) {
@@ -386,7 +407,9 @@ export class Repository {
   async ping(personId: string) {
     await this.noteContact(personId);
     await this.touchStreak();
-    return await this.awardBase(featherAwards.ping);
+    const award = await this.awardBase(featherAwards.ping);
+    const unlocked = await this.evaluateRewards();
+    return { ...award, unlocked };
   }
 
   async completeSpark() {
@@ -400,7 +423,8 @@ export class Repository {
     const updated = await this.getProfile();
     const award = await this.saveFeathers(awardFeathers(updated.feathers, await this.boostAmount(featherAwards.spark)));
     await this.startBoost('spark');
-    return award;
+    const unlocked = await this.evaluateRewards();
+    return { ...award, unlocked };
   }
 
   async setDraft(draft: DebriefDraft) {
@@ -529,7 +553,8 @@ export class Repository {
     const award = await this.saveFeathers(awardFeathers(latest.feathers, featherAwards.debrief));
     await this.startBoost('magnet');
     await this.clearDraft();
-    return { ...award, personId, followUps: draft.followUps ?? [] };
+    const unlocked = await this.evaluateRewards();
+    return { ...award, personId, followUps: draft.followUps ?? [], unlocked };
   }
 
   async getFun() {
@@ -540,7 +565,28 @@ export class Repository {
       quests_day: string | null;
       chest_day: string | null;
       owned_decor: string | null;
-    }>('SELECT boost_until, boost_kind, quests_today, quests_day, chest_day, owned_decor FROM fun WHERE id = 1');
+      unlocked_rewards: string | null;
+      equipped_look: string | null;
+      pending_rewards: string | null;
+      quests_completed: number | null;
+      quest_run: number | null;
+    }>(
+      'SELECT boost_until, boost_kind, quests_today, quests_day, chest_day, owned_decor, unlocked_rewards, equipped_look, pending_rewards, quests_completed, quest_run FROM fun WHERE id = 1',
+    );
+    const unlockedRewards = mergeUnlocked(
+      (row?.unlocked_rewards ?? '').split(',').filter((id) => id.length > 0),
+      [],
+    );
+    let look: EquippedLook = DEFAULT_LOOK;
+    if (row?.equipped_look) {
+      try {
+        look = sanitizeLook(JSON.parse(row.equipped_look) as Partial<EquippedLook>, unlockedRewards);
+      } catch {
+        look = sanitizeLook(DEFAULT_LOOK, unlockedRewards);
+      }
+    } else {
+      look = sanitizeLook(DEFAULT_LOOK, unlockedRewards);
+    }
     return {
       boostUntil: row?.boost_until ?? null,
       boostKind: row?.boost_kind ?? null,
@@ -548,7 +594,55 @@ export class Repository {
       questsDay: row?.quests_day ?? null,
       chestDay: row?.chest_day ?? null,
       ownedDecor: (row?.owned_decor ?? '').split(',').filter((id) => id.length > 0),
+      unlockedRewards,
+      equippedLook: look,
+      pendingRewards: (row?.pending_rewards ?? '').split(',').filter((id) => id.length > 0),
+      questsCompleted: row?.quests_completed ?? 0,
+      questRun: row?.quest_run ?? 0,
     };
+  }
+
+  private async countDoneQuests() {
+    const row = await this.db.getFirstAsync<{ count: number }>("SELECT COUNT(*) as count FROM quests WHERE status = 'done'");
+    return row?.count ?? 0;
+  }
+
+  async evaluateRewards(): Promise<RewardItem[]> {
+    const profile = await this.getProfile();
+    const fun = await this.getFun();
+    const doneCount = await this.countDoneQuests();
+    if (doneCount !== fun.questsCompleted) {
+      await this.db.runAsync('UPDATE fun SET quests_completed = ? WHERE id = 1', doneCount);
+    }
+    const earned = newlyUnlocked(
+      { questsCompleted: doneCount, questRun: fun.questRun, streakCount: profile.streakCount },
+      fun.unlockedRewards,
+    );
+    if (earned.length === 0) {
+      if (fun.unlockedRewards.join(',') !== starterUnlocked().join(',') && fun.unlockedRewards.length === 0) {
+        await this.db.runAsync('UPDATE fun SET unlocked_rewards = ? WHERE id = 1', starterUnlocked().join(','));
+      }
+      return [];
+    }
+    const unlocked = mergeUnlocked(fun.unlockedRewards, earned);
+    const pending = [...new Set([...fun.pendingRewards, ...earned.map((item) => item.id)])];
+    await this.db.runAsync(
+      'UPDATE fun SET unlocked_rewards = ?, pending_rewards = ? WHERE id = 1',
+      unlocked.join(','),
+      pending.join(','),
+    );
+    return earned;
+  }
+
+  async equipReward(id: string) {
+    const fun = await this.getFun();
+    const look = equipItem(fun.equippedLook, id, fun.unlockedRewards);
+    await this.db.runAsync('UPDATE fun SET equipped_look = ? WHERE id = 1', JSON.stringify(look));
+    return look;
+  }
+
+  async clearPendingRewards() {
+    await this.db.runAsync("UPDATE fun SET pending_rewards = '' WHERE id = 1");
   }
 
   async buyDecor(id: (typeof POND_DECOR)[number]['id']) {
@@ -817,6 +911,8 @@ export class Repository {
       DELETE FROM duckytins;
       DELETE FROM profile;
       INSERT INTO profile (id) VALUES (1);
+      DELETE FROM fun;
+      INSERT INTO fun (id) VALUES (1);
     `);
   }
 

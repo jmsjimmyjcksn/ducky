@@ -6,6 +6,9 @@
     "@expo-google-fonts/anton": "^0.4.2",
     "@expo-google-fonts/archivo": "^0.4.2",
     "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@expo-google-fonts/rubik": "^0.4.2",
+    "@expo-google-fonts/source-code-pro": "^0.4.2",
     "expo": "~58.1.1",
     "expo-asset": "~58.0.21",
     "expo-audio": "~58.0.12",
@@ -50,7 +53,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --import ./scripts/register-ts-ext.mjs --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts src/data/backup.test.ts src/debrief/capture.test.ts src/fun/rules.test.ts src/fun/config.test.ts src/purchases/mock.test.ts src/purchases/revenuecat.test.ts"
+    "test": "node --experimental-strip-types --import ./scripts/register-ts-ext.mjs --test src/game/rules.test.ts src/debrief/transcript.test.ts src/contacts/name.test.ts src/notify/plan.test.ts src/data/backup.test.ts src/debrief/capture.test.ts src/fun/rules.test.ts src/fun/config.test.ts src/purchases/mock.test.ts src/purchases/revenuecat.test.ts src/rewards/unlock.test.ts"
   },
   "private": true
 }

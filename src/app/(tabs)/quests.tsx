@@ -4,14 +4,17 @@ import { View } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
 import { TapDucky } from '@/components/TapDucky';
-import { AppText, Button, Card, FeatherChip, GuiltBanner, Screen } from '@/components/ui';
+import { AppText, Badge, Button, Card, FeatherChip, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { chestReady } from '@/fun/rules';
-import { DuckyHop, QuestChest } from '@/fun/ui';
+import { DuckyHop } from '@/fun/ui';
 import { dayKey, sortQuestsByEase } from '@/game/rules';
+import { questRewardProgress } from '@/rewards/unlock';
+import { usePalette } from '@/theme/palette';
 
 export default function QuestsScreen() {
+  const palette = usePalette();
   const { repo, refresh, snapshot, tick } = useData();
   const profile = snapshot.profile;
   const open = sortQuestsByEase(snapshot.quests.filter((quest) => quest.status === 'open'));
@@ -20,6 +23,8 @@ export default function QuestsScreen() {
   const [hop, setHop] = useState(0);
   const [doneToday, setDoneToday] = useState(0);
   const [chestDay, setChestDay] = useState<string | null>(null);
+  const [questsCompleted, setQuestsCompleted] = useState(0);
+  const [owned, setOwned] = useState<string[]>([]);
   useEffect(() => {
     let live = true;
     void repo.getFun().then((fun) => {
@@ -28,20 +33,36 @@ export default function QuestsScreen() {
       }
       setDoneToday(fun.questsDay === today ? fun.questsToday : 0);
       setChestDay(fun.chestDay);
+      setQuestsCompleted(fun.questsCompleted);
+      setOwned(fun.unlockedRewards);
     });
     return () => {
       live = false;
     };
   }, [repo, tick, today]);
   const ready = chestReady(doneToday, chestDay, today);
+  const reward = questRewardProgress(questsCompleted, owned);
+  const finish = (id: string) => {
+    setHop((value) => value + 1);
+    void repo.completeQuest(id).then((award) => {
+      refresh();
+      if (award?.unlocked?.length) {
+        router.push('/gift');
+        return;
+      }
+      if (award?.leveledUp) {
+        router.push(`/level-up?level=${award.level}`);
+      }
+    });
+  };
   if (profile.restMode) {
     return (
       <Screen tabbed>
-        <AppText size={28} weight="title">
+        <AppText size={32} weight="display">
           {strings.questsTitle}
         </AppText>
         <TapDucky pose="sleeping" size={200} />
-        <AppText size={28} weight="title" center>
+        <AppText size={26} weight="title" center>
           {strings.restOn}
         </AppText>
         <AppText center muted>
@@ -50,88 +71,136 @@ export default function QuestsScreen() {
       </Screen>
     );
   }
-  if (!first) {
-    return (
-      <Screen tabbed footer={<Button label={strings.talkTo} onPress={() => router.push('/(tabs)/talk')} />}>
-        <AppText size={28} weight="title">
+  return (
+    <Screen tabbed footer={!first ? <Button label={strings.talkTo} onPress={() => router.push('/(tabs)/talk')} /> : undefined}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <AppText size={32} weight="display">
           {strings.questsTitle}
         </AppText>
-        <TapDucky pose="happy" size={200} />
-        <QuestChest
-          done={doneToday}
-          ready={ready}
-          onOpen={() => {
-            void repo.claimChest().then(() => refresh());
-          }}
-        />
-        <AppText size={30} weight="title" center>
-          {strings.noQuests}
-        </AppText>
-        <AppText center muted>
-          {strings.noQuestsBody}
-        </AppText>
-      </Screen>
-    );
-  }
-  const finish = (id: string) => {
-    setHop((value) => value + 1);
-    void repo.completeQuest(id).then((award) => {
-      refresh();
-      if (award?.leveledUp) {
-        router.push(`/level-up?level=${award.level}`);
-      }
-    });
-  };
-  return (
-    <Screen tabbed>
-      <AppText size={28} weight="title">
-        {strings.questsTitle}
-      </AppText>
-      <QuestChest
-        done={doneToday}
-        ready={ready}
-        onOpen={() => {
-          void repo.claimChest().then(() => refresh());
-        }}
-      />
-      <DuckyHop nonce={hop}>
-        <Ducky pose="happy" size={72} />
-      </DuckyHop>
-      <GuiltBanner title={strings.savedQuest} action={strings.doIt} onAction={() => finish(first.id)} />
-      <AppText size={13} weight="label" muted>
-        {strings.easiest} · {strings.questCount(open.length)}
-      </AppText>
-      <Card ink>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-          <AppText size={13} muted>
-            {first.energyMinutes} min
+        <Badge label={strings.questCount(open.length)} />
+      </View>
+      <Card>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <AppText size={18} weight="label">
+            Three quests, one gift
           </AppText>
-          <FeatherChip amount={first.feathers} />
+          <Badge label={`${Math.min(3, doneToday)} of 3`} tone="cream" />
         </View>
-        <AppText size={28} weight="title">
-          {first.title}
-        </AppText>
-        <AppText muted>{strings.youSaid(first.sourceLine)}</AppText>
-        {first.dueAt ? <AppText size={13} muted>{strings.dueOn(first.dueAt.slice(0, 10))}</AppText> : null}
-        <Button label={strings.iDidIt} onPress={() => finish(first.id)} />
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Button label={strings.later} tone="ghost" onPress={() => { void repo.snoozeQuest(first.id).then(() => refresh()); }} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Button label={strings.notThis} tone="ghost" onPress={() => { void repo.snoozeQuest(first.id).then(() => refresh()); }} />
-          </View>
+          {Array.from({ length: 3 }, (_, index) => (
+            <View
+              key={index}
+              style={{
+                flex: 1,
+                height: 40,
+                borderRadius: 999,
+                backgroundColor: index < doneToday ? palette.tangerine : palette.canvas,
+                borderWidth: index < doneToday ? 0 : 1,
+                borderColor: palette.border,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              {index < doneToday ? (
+                <AppText size={16} weight="label">
+                  ✓
+                </AppText>
+              ) : null}
+            </View>
+          ))}
         </View>
+        <AppText muted>{Math.min(3, doneToday)} of 3 today. A free gift. No catch.</AppText>
+        <AppText size={13} muted>
+          Closet gift: {reward.done} of {reward.goal} · {reward.label}
+        </AppText>
+        {ready ? (
+          <Button
+            label="Open the chest"
+            onPress={() => {
+              void repo.claimChest().then(() => refresh());
+            }}
+          />
+        ) : null}
       </Card>
-      {rest.map((quest) => (
-        <Card key={quest.id} ink>
-          <AppText weight="label">{quest.title}</AppText>
-          <AppText muted>{strings.youSaid(quest.sourceLine)}</AppText>
-          <AppText size={13} muted>
-            {quest.energyMinutes} min
+      {first ? (
+        <>
+          <Card accent>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <DuckyHop nonce={hop}>
+                <Ducky pose="happy" size={48} />
+              </DuckyHop>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText size={16} weight="label">
+                  {strings.savedQuest}
+                </AppText>
+                <AppText size={14}>Ready whenever you are</AppText>
+              </View>
+              <Button label={strings.doIt} tone="inverse" onPress={() => finish(first.id)} />
+            </View>
+          </Card>
+          <AppText size={12} weight="label" muted>
+            {strings.easiest} · {strings.questCount(open.length)}
           </AppText>
-        </Card>
-      ))}
+          <Card>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Badge label={`${first.energyMinutes} min`} />
+              <FeatherChip amount={first.feathers} />
+            </View>
+            <AppText size={26} weight="title">
+              {first.title}
+            </AppText>
+            <AppText muted>{strings.youSaid(first.sourceLine)}</AppText>
+            {first.dueAt ? (
+              <AppText size={12} muted>
+                {strings.dueOn(first.dueAt.slice(0, 10))}
+              </AppText>
+            ) : null}
+            <Button label={strings.iDidIt} onPress={() => finish(first.id)} />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={strings.later}
+                  tone="outline"
+                  onPress={() => {
+                    void repo.snoozeQuest(first.id).then(() => refresh());
+                  }}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label={strings.notThis}
+                  tone="outline"
+                  onPress={() => {
+                    void repo.snoozeQuest(first.id).then(() => refresh());
+                  }}
+                />
+              </View>
+            </View>
+          </Card>
+          {rest.map((quest) => (
+            <Card key={quest.id}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Badge label={`${quest.energyMinutes} min`} />
+                <FeatherChip amount={quest.feathers} />
+              </View>
+              <AppText size={20} weight="title">
+                {quest.title}
+              </AppText>
+              <AppText muted>{strings.youSaid(quest.sourceLine)}</AppText>
+              <Button label={strings.iDidIt} onPress={() => finish(quest.id)} />
+            </Card>
+          ))}
+        </>
+      ) : (
+        <>
+          <TapDucky pose="happy" size={180} />
+          <AppText size={26} weight="title" center>
+            {strings.noQuests}
+          </AppText>
+          <AppText center muted>
+            {strings.noQuestsBody}
+          </AppText>
+        </>
+      )}
     </Screen>
   );
 }

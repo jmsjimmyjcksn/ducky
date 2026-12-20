@@ -125,7 +125,7 @@ export function FeatherBurst({ from, amount }: { from: number; amount: number })
           <View key={index} style={{ width: 14, height: 18, borderRadius: 7, backgroundColor: colors.yellow, borderWidth: 1.5, borderColor: colors.text }} />
         ))}
       </View>
-      <View style={{ minWidth: 120, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: palette.surface, borderWidth: 1.5, borderColor: palette.yellowDeep }}>
+      <View style={{ minWidth: 120, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: palette.cream, borderWidth: 1, borderColor: palette.border }}>
         <AppText weight="label" center>
           {display} Feathers
         </AppText>
@@ -222,8 +222,8 @@ export function PondScene({
   const pose: DuckyPose = resting ? 'sleeping' : 'happy';
   const shown = (id: string) => owned.includes(id);
   return (
-    <View style={{ borderRadius: 28, overflow: 'hidden', backgroundColor: palette.surface, borderWidth: 1.5, borderColor: palette.hairline }}>
-      <View style={{ height: 168, backgroundColor: palette.blue, opacity: 0.85, justifyContent: 'flex-end' }}>
+    <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: palette.white, borderWidth: 1, borderColor: palette.border }}>
+      <View style={{ height: 176, backgroundColor: palette.yellow, justifyContent: 'flex-end' }}>
         <View style={{ position: 'absolute', left: 24, top: 28, width: 54, height: 16, borderRadius: 10, backgroundColor: colors.yellow, opacity: shown('lily') ? 1 : 0.25 }} />
         <View style={{ position: 'absolute', right: 36, top: 48, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.beak, opacity: shown('lotus') ? 1 : 0.2 }} />
         <View style={{ position: 'absolute', left: 80, bottom: 36, width: 8, height: 36, borderRadius: 4, backgroundColor: palette.text, opacity: shown('reeds') ? 0.7 : 0.15 }} />
@@ -260,7 +260,7 @@ export function PondScene({
           const spend = trySpendFeathers(feathers, item.at);
           if (!spend.ok) {
             return (
-              <View key={item.id} style={{ backgroundColor: palette.amberWash, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8 }}>
+              <View key={item.id} style={{ backgroundColor: palette.canvas, borderRadius: 16, borderWidth: 1, borderColor: palette.border, paddingHorizontal: 12, paddingVertical: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                 <AppText size={13} weight="label">
                   {item.name}
                 </AppText>
@@ -303,6 +303,7 @@ export function UpgradePop({ name, play, earned, at }: { name: string; play: boo
 }
 
 export function QuestChest({ done, ready, onOpen }: { done: number; ready: boolean; onOpen: () => void }) {
+  const palette = usePalette();
   const filled = Math.min(3, Math.max(0, done));
   return (
     <Card>
@@ -315,9 +316,9 @@ export function QuestChest({ done, ready, onOpen }: { done: number; ready: boole
               width: 28,
               height: 34,
               borderRadius: 14,
-              borderWidth: 2,
-              borderColor: colors.text,
-              backgroundColor: index < filled ? colors.yellow : 'transparent',
+              borderWidth: 1,
+              borderColor: palette.border,
+              backgroundColor: index < filled ? colors.tangerine : palette.canvas,
             }}
           />
         ))}
