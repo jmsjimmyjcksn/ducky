@@ -6,9 +6,10 @@ import { AppText, Button, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { TAB_LABELS } from '@/fun/config';
-import { colors } from '@/theme/tokens';
+import { usePalette } from '@/theme/palette';
 
 export default function TalkScreen() {
+  const palette = usePalette();
   const { snapshot } = useData();
   const openMic = () => {
     if (!snapshot.profile.micAsked) {
@@ -37,13 +38,13 @@ export default function TalkScreen() {
             width: 132,
             height: 132,
             borderRadius: 66,
-            backgroundColor: colors.yellow,
-            borderWidth: 3,
-            borderColor: colors.text,
+            backgroundColor: palette.yellow,
+            borderWidth: 2,
+            borderColor: palette.white,
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-          <AppText weight="label" color={colors.text}>
+          <AppText weight="label" color={palette.text}>
             {TAB_LABELS.debrief}
           </AppText>
         </Pressable>

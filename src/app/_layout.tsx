@@ -1,6 +1,8 @@
-import { Anton_400Regular } from '@expo-google-fonts/anton/400Regular';
-import { Archivo_700Bold } from '@expo-google-fonts/archivo/700Bold';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
+import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold';
+import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold';
+import { SourceCodePro_700Bold } from '@expo-google-fonts/source-code-pro/700Bold';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -37,8 +39,8 @@ function ThemedApp() {
       background: palette.background,
       card: palette.surface,
       text: palette.text,
-      border: colors.yellowDeep,
-      notification: colors.beak,
+      border: palette.border,
+      notification: colors.tangerine,
     },
   };
   return (
@@ -53,9 +55,11 @@ function ThemedApp() {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    [fonts.anton]: Anton_400Regular,
-    [fonts.archivoBold]: Archivo_700Bold,
-    [fonts.inter]: Inter_400Regular,
+    [fonts.rubik]: Rubik_700Bold,
+    [fonts.rubikExtra]: Rubik_800ExtraBold,
+    [fonts.jakarta]: PlusJakartaSans_500Medium,
+    [fonts.jakartaBold]: PlusJakartaSans_700Bold,
+    [fonts.mono]: SourceCodePro_700Bold,
   });
 
   useEffect(() => {

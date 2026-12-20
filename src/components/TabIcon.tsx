@@ -1,18 +1,17 @@
 import { Image, View } from 'react-native';
 
-import { colors } from '@/theme/tokens';
+import { usePalette } from '@/theme/palette';
 
 export type TabIconName = 'home' | 'quests' | 'debrief' | 'ducky' | 'memories';
 
-/** Drawn icons so the tab bar shows on web, Expo Go, and a development build. */
 export function TabIcon({ name, selected, size = 22 }: { name: TabIconName; selected: boolean; size?: number }) {
-  const ink = colors.text;
-  const fill = selected ? colors.yellow : 'transparent';
+  const palette = usePalette();
+  const ink = selected ? palette.text : palette.textSecondary;
   if (name === 'ducky') {
     return (
       <Image
         accessibilityIgnoresInvertColors
-        source={require('@/assets/ducky/ducky-happy.png')}
+        source={require('@/assets/ducky/ducky-mascot.png')}
         style={{ width: size + 6, height: size + 6, resizeMode: 'contain' }}
       />
     );
@@ -20,8 +19,8 @@ export function TabIcon({ name, selected, size = 22 }: { name: TabIconName; sele
   if (name === 'home') {
     return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'flex-end' }}>
-        <View style={{ width: size * 0.72, height: size * 0.42, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: fill, borderWidth: 2, borderColor: ink }} />
-        <View style={{ width: size, height: size * 0.28, borderRadius: size, backgroundColor: selected ? colors.yellowDeep : colors.surface, borderWidth: 2, borderColor: ink, marginTop: -2 }} />
+        <View style={{ width: size * 0.72, height: size * 0.42, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: selected ? palette.yellow : 'transparent', borderWidth: 2, borderColor: ink }} />
+        <View style={{ width: size, height: size * 0.28, borderRadius: size, backgroundColor: selected ? palette.cream : palette.canvas, borderWidth: 2, borderColor: ink, marginTop: -2 }} />
       </View>
     );
   }
@@ -34,7 +33,7 @@ export function TabIcon({ name, selected, size = 22 }: { name: TabIconName; sele
             marginLeft: 6,
             width: size * 0.62,
             height: size * 0.42,
-            backgroundColor: fill,
+            backgroundColor: selected ? palette.yellow : 'transparent',
             borderWidth: 2,
             borderColor: ink,
             borderTopRightRadius: 3,
@@ -47,15 +46,15 @@ export function TabIcon({ name, selected, size = 22 }: { name: TabIconName; sele
   if (name === 'debrief') {
     return (
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: size * 0.38, height: size * 0.52, borderRadius: size, backgroundColor: fill, borderWidth: 2, borderColor: ink }} />
-        <View style={{ width: size * 0.62, height: size * 0.28, borderBottomLeftRadius: size, borderBottomRightRadius: size, borderWidth: 2, borderTopWidth: 0, borderColor: ink, marginTop: -2 }} />
-        <View style={{ width: 2.5, height: size * 0.16, backgroundColor: ink }} />
+        <View style={{ width: size * 0.38, height: size * 0.52, borderRadius: size, backgroundColor: palette.yellow, borderWidth: 2, borderColor: palette.text }} />
+        <View style={{ width: size * 0.62, height: size * 0.28, borderBottomLeftRadius: size, borderBottomRightRadius: size, borderWidth: 2, borderTopWidth: 0, borderColor: palette.text, marginTop: -2 }} />
+        <View style={{ width: 2.5, height: size * 0.16, backgroundColor: palette.text }} />
       </View>
     );
   }
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ width: size * 0.78, height: size * 0.7, borderRadius: 3, backgroundColor: fill, borderWidth: 2, borderColor: ink, flexDirection: 'row' }}>
+      <View style={{ width: size * 0.78, height: size * 0.7, borderRadius: 3, backgroundColor: selected ? palette.yellow : 'transparent', borderWidth: 2, borderColor: ink, flexDirection: 'row' }}>
         <View style={{ width: 2, backgroundColor: ink, marginVertical: 2, marginLeft: 3 }} />
       </View>
     </View>

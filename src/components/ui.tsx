@@ -11,7 +11,7 @@ import { ImpactFeedbackStyle } from 'expo-haptics';
 
 export function AppText({
   children,
-  size = 17,
+  size = 16,
   weight = 'body',
   color,
   center,
@@ -19,22 +19,31 @@ export function AppText({
 }: {
   children: ReactNode;
   size?: number;
-  weight?: 'body' | 'title' | 'label';
+  weight?: 'body' | 'title' | 'label' | 'mono' | 'display';
   color?: string;
   center?: boolean;
   muted?: boolean;
 }) {
   const palette = usePalette();
-  const family = weight === 'title' ? fonts.anton : weight === 'label' ? fonts.archivoBold : fonts.inter;
+  const family =
+    weight === 'display' || weight === 'title'
+      ? size >= 28
+        ? fonts.rubikExtra
+        : fonts.rubik
+      : weight === 'label'
+        ? fonts.jakartaBold
+        : weight === 'mono'
+          ? fonts.mono
+          : fonts.jakarta;
   return (
     <Text
       style={{
         color: color ?? (muted ? palette.textSecondary : palette.text),
         fontFamily: family,
         fontSize: size,
-        lineHeight: weight === 'title' ? size * 1.05 : size * 1.35,
+        lineHeight: weight === 'title' || weight === 'display' ? size * 1.12 : size * 1.35,
         textAlign: center ? 'center' : 'left',
-        letterSpacing: weight === 'title' ? 0.2 : 0,
+        letterSpacing: weight === 'title' || weight === 'display' ? -0.3 : 0,
       }}>
       {children}
     </Text>
@@ -58,14 +67,23 @@ export function Screen({
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: space.screen,
-          paddingTop: insets.top + 8,
-          paddingBottom: (footer ? 16 : insets.bottom + 24) + (tabbed ? 12 : 0),
-          gap: 12,
+          paddingTop: insets.top + 16,
+          paddingBottom: (footer ? 16 : insets.bottom + 24) + (tabbed ? 20 : 0),
+          gap: 16,
         }}>
         {children}
       </ScrollView>
       {footer ? (
-        <View style={{ paddingHorizontal: space.screen, paddingTop: 8, paddingBottom: tabbed ? 8 : insets.bottom + 12, gap: 8, backgroundColor: palette.background }}>
+        <View
+          style={{
+            paddingHorizontal: space.screen,
+            paddingTop: 10,
+            paddingBottom: tabbed ? 8 : insets.bottom + 12,
+            gap: 8,
+            backgroundColor: palette.white,
+            borderTopWidth: 1,
+            borderTopColor: palette.border,
+          }}>
           {footer}
         </View>
       ) : null}
@@ -80,7 +98,7 @@ export function Button({
 }: {
   label: string;
   onPress: () => void;
-  tone?: 'primary' | 'outline' | 'ghost';
+  tone?: 'primary' | 'outline' | 'ghost' | 'inverse';
 }) {
   const palette = usePalette();
   return (
@@ -95,36 +113,56 @@ export function Button({
         styles.button,
         tone === 'primary' && {
           backgroundColor: palette.yellow,
-          borderColor: colors.text,
-          transform: [{ translateY: pressed ? 4 : 0 }],
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+        },
+        tone === 'inverse' && {
+          backgroundColor: palette.text,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         tone === 'outline' && {
-          backgroundColor: palette.background,
-          borderColor: palette.text,
+          backgroundColor: palette.white,
+          borderWidth: 1,
+          borderColor: palette.border,
         },
         tone === 'ghost' && {
           backgroundColor: 'transparent',
-          borderColor: 'transparent',
           minHeight: space.target,
         },
       ]}>
-      <AppText size={18} weight="label" center color={tone === 'primary' ? colors.text : undefined}>
+      <AppText
+        size={14}
+        weight="label"
+        center
+        color={tone === 'inverse' ? palette.white : tone === 'ghost' ? palette.textSecondary : colors.text}>
         {label}
       </AppText>
     </Pressable>
   );
 }
 
-export function Card({ children, ink = false }: { children: ReactNode; ink?: boolean }) {
+export function Card({
+  children,
+  ink = false,
+  accent = false,
+}: {
+  children: ReactNode;
+  ink?: boolean;
+  accent?: boolean;
+}) {
   const palette = usePalette();
   return (
     <View
       style={{
-        backgroundColor: ink ? palette.background : palette.surface,
+        backgroundColor: accent ? palette.yellow : palette.white,
         borderRadius: radius.card,
-        borderWidth: ink ? 2 : 1.5,
-        borderColor: ink ? palette.text : palette.hairline,
+        borderWidth: accent ? 0 : 1,
+        borderColor: palette.border,
         padding: 16,
+        gap: 8,
+        shadowColor: '#3F424A',
+        shadowOpacity: ink ? 0.06 : 0.04,
+        shadowRadius: 8,
+        shadowOffset: { width: 0, height: 2 },
       }}>
       {children}
     </View>
@@ -134,8 +172,8 @@ export function Card({ children, ink = false }: { children: ReactNode; ink?: boo
 export function FeatherChip({ amount }: { amount: number }) {
   const palette = usePalette();
   return (
-    <View style={[styles.chip, { backgroundColor: palette.yellow, borderColor: colors.text }]}>
-      <AppText size={13} weight="label" color={colors.text}>
+    <View style={[styles.chip, { backgroundColor: palette.cream, borderColor: palette.border }]}>
+      <AppText size={12} weight="mono" color={colors.text}>
         +{amount}
       </AppText>
     </View>
@@ -155,11 +193,11 @@ export function ChoiceChip({ label, selected, onPress }: { label: string; select
       style={[
         styles.choice,
         {
-          backgroundColor: selected ? palette.text : palette.background,
-          borderColor: selected ? palette.text : palette.hairline,
+          backgroundColor: selected ? palette.text : palette.white,
+          borderColor: selected ? palette.text : palette.border,
         },
       ]}>
-      <AppText size={16} weight="label" color={selected ? palette.background : palette.text}>
+      <AppText size={14} weight="label" color={selected ? palette.white : palette.text}>
         {label}
       </AppText>
     </Pressable>
@@ -169,19 +207,19 @@ export function ChoiceChip({ label, selected, onPress }: { label: string; select
 export function GuiltBanner({ title, detail, action, onAction }: { title: string; detail?: string; action: string; onAction: () => void }) {
   const palette = usePalette();
   return (
-    <View style={[styles.guilt, { backgroundColor: palette.amberWash }]}>
+    <View style={[styles.guilt, { backgroundColor: palette.yellow }]}>
       <View style={{ flex: 1, gap: 4 }}>
-        <AppText size={16} weight="label">
+        <AppText size={16} weight="label" color={colors.text}>
           {title}
         </AppText>
         {detail ? (
-          <AppText size={15} color={palette.textSecondary}>
+          <AppText size={14} color={colors.text}>
             {detail}
           </AppText>
         ) : null}
       </View>
-      <Pressable accessibilityRole="button" onPress={onAction} style={[styles.pill, { borderColor: colors.text, backgroundColor: palette.yellow }]}>
-        <AppText size={15} weight="label" color={colors.text}>
+      <Pressable accessibilityRole="button" onPress={onAction} style={[styles.pill, { backgroundColor: palette.text }]}>
+        <AppText size={14} weight="label" color={palette.white}>
           {action}
         </AppText>
       </Pressable>
@@ -200,9 +238,9 @@ export function Hearts({ count }: { count: number }) {
             width: 14,
             height: 14,
             borderRadius: 7,
-            backgroundColor: index < count ? palette.yellow : 'transparent',
-            borderWidth: 2,
-            borderColor: palette.text,
+            backgroundColor: index < count ? palette.blush : palette.canvas,
+            borderWidth: 1,
+            borderColor: palette.border,
           }}
         />
       ))}
@@ -219,14 +257,14 @@ export function Field({ value, onChangeText, placeholder }: { value: string; onC
       placeholder={placeholder}
       placeholderTextColor={palette.textSecondary}
       style={{
-        minHeight: 72,
-        borderRadius: radius.card,
-        borderWidth: 2.5,
-        borderColor: palette.text,
-        backgroundColor: palette.surface,
-        paddingHorizontal: 20,
-        fontFamily: fonts.inter,
-        fontSize: 28,
+        minHeight: 52,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: palette.border,
+        backgroundColor: palette.white,
+        paddingHorizontal: 16,
+        fontFamily: fonts.jakarta,
+        fontSize: 16,
         color: palette.text,
       }}
     />
@@ -244,8 +282,8 @@ export function CopyRow({ text }: { text: string }) {
           setCopied(true);
         });
       }}
-      style={[styles.copy, { backgroundColor: palette.background, borderColor: palette.hairline }]}>
-      <AppText size={15} weight="label">
+      style={[styles.copy, { backgroundColor: palette.white, borderColor: palette.border }]}>
+      <AppText size={14} weight="label">
         {copied ? strings.copied : `"${text}"`}
       </AppText>
     </Pressable>
@@ -256,8 +294,8 @@ export function ProgressBar({ progress }: { progress: number }) {
   const palette = usePalette();
   const width = `${Math.max(0, Math.min(1, progress)) * 100}%` as `${number}%`;
   return (
-    <View style={{ height: 18, borderRadius: 9, backgroundColor: palette.amberWash, overflow: 'hidden' }}>
-      <View style={{ width, height: '100%', backgroundColor: palette.yellow, borderRadius: 9 }} />
+    <View style={{ height: 16, borderRadius: 8, backgroundColor: palette.canvas, borderWidth: 1, borderColor: palette.border, overflow: 'hidden' }}>
+      <View style={{ width, height: '100%', backgroundColor: palette.yellow, borderRadius: 8 }} />
     </View>
   );
 }
@@ -266,7 +304,7 @@ export function SpotDots({ used, total }: { used: number; total: number }) {
   const palette = usePalette();
   const shown = Math.min(total, 8);
   return (
-    <View style={{ flexDirection: 'row', gap: 6 }}>
+    <View style={{ flexDirection: 'row', gap: 4 }}>
       {Array.from({ length: shown }, (_, index) => (
         <View
           key={index}
@@ -274,12 +312,32 @@ export function SpotDots({ used, total }: { used: number; total: number }) {
             width: 14,
             height: 14,
             borderRadius: 7,
-            backgroundColor: index < used ? palette.yellow : palette.background,
-            borderWidth: 2,
-            borderColor: palette.text,
+            backgroundColor: index < used ? palette.yellow : palette.white,
+            borderWidth: 1,
+            borderColor: palette.border,
           }}
         />
       ))}
+    </View>
+  );
+}
+
+export function Badge({
+  label,
+  tone = 'charcoal',
+}: {
+  label: string;
+  tone?: 'charcoal' | 'cream' | 'blush' | 'tangerine' | 'yellow';
+}) {
+  const palette = usePalette();
+  const background =
+    tone === 'cream' ? palette.cream : tone === 'blush' ? palette.blushSoft : tone === 'tangerine' ? palette.tangerine : tone === 'yellow' ? palette.yellow : palette.text;
+  const color = tone === 'charcoal' ? palette.white : colors.text;
+  return (
+    <View style={[styles.chip, { backgroundColor: background, borderColor: tone === 'cream' ? palette.border : background }]}>
+      <AppText size={12} weight="label" color={color}>
+        {label}
+      </AppText>
     </View>
   );
 }
@@ -288,40 +346,39 @@ const styles = StyleSheet.create({
   button: {
     minHeight: space.button,
     borderRadius: radius.button,
-    borderWidth: 2.5,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
     paddingVertical: 12,
   },
   chip: {
-    minHeight: 28,
-    borderRadius: 14,
-    borderWidth: 2,
+    minHeight: 24,
+    borderRadius: 12,
+    borderWidth: 1,
     paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   choice: {
-    minHeight: space.target,
-    borderRadius: 22,
-    borderWidth: 1.5,
+    minHeight: 36,
+    borderRadius: 999,
+    borderWidth: 1,
     paddingHorizontal: 16,
+    paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   guilt: {
-    borderRadius: 20,
-    padding: 14,
+    borderRadius: 24,
+    padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
   pill: {
-    minHeight: space.target,
+    minHeight: 36,
     minWidth: space.target,
-    borderRadius: 22,
-    borderWidth: 2,
+    borderRadius: 999,
     paddingHorizontal: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -329,7 +386,7 @@ const styles = StyleSheet.create({
   copy: {
     minHeight: space.target,
     borderRadius: 16,
-    borderWidth: 1.5,
+    borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
     justifyContent: 'center',
