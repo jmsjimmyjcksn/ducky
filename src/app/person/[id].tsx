@@ -7,6 +7,8 @@ import { lexicon, loreLabels, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { captureDuckytin } from '@/debrief/capture';
 import { contactLabel, knownDays } from '@/game/rules';
+import { dailyNoteForFlock } from '@/notify/flock';
+import { applyDailyNote } from '@/notify/schedule';
 import { usePalette } from '@/theme/palette';
 
 export default function DossierScreen() {
@@ -17,40 +19,72 @@ export default function DossierScreen() {
   const [note, setNote] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const person = id ? snapshot.people.find((item) => item.id === id) ?? null : null;
   if (!person) {
     return (
-      <Screen footer={<Button label={strings.done} onPress={() => router.back()} />}>
+      <Screen footer={<Button label={strings.done} onPress={() => router.replace('/(tabs)/pond')} />}>
         <AppText>{strings.emptyPond}</AppText>
       </Screen>
     );
   }
   const state = contactLabel(person.lastContactAt, now);
   const starters = snapshot.starters.filter((starter) => starter.duckytinId === person.id);
-  const days = knownDays(person.createdAt, now);
   const memories = snapshot.memories.filter((memory) => memory.duckytinId === person.id);
+  const days = knownDays(person.createdAt, now);
+  const removePerson = () => {
+    void repo.deletePerson(person.id).then(async (removed) => {
+      if (!removed) {
+        return;
+      }
+      const remainingPeople = snapshot.people.filter((item) => item.id !== person.id);
+      const remainingQuests = snapshot.quests.filter((quest) => quest.duckytinId !== person.id);
+      await applyDailyNote(
+        dailyNoteForFlock({
+          enabled: snapshot.profile.notifications,
+          resting: snapshot.profile.restMode,
+          people: remainingPeople,
+          quests: remainingQuests,
+          now: Date.now(),
+          peepBody: strings.peepBody,
+        }),
+      );
+      refresh();
+      router.replace('/(tabs)/pond');
+    });
+  };
   return (
     <Screen
       footer={
-        <>
-          <Button
-            label={strings.sayHiTo(person.name)}
-            onPress={() => {
-              void repo.ping(person.id).then((award) => {
-                refresh();
-                if (award.unlocked?.length) {
-                  router.push('/gift');
-                  return;
-                }
-                if (award.leveledUp) {
-                  router.push(`/level-up?level=${award.level}`);
-                }
-              });
-            }}
-          />
-          <Button label={strings.tellAbout(person.name)} tone="outline" onPress={() => router.push('/(tabs)/talk')} />
-          {state.drifting ? <Button label={strings.restPause} tone="ghost" onPress={() => router.push('/rest')} /> : null}
-        </>
+        confirmDelete ? (
+          <>
+            <Button label={strings.keepPerson(person.name)} onPress={() => setConfirmDelete(false)} />
+            <Button label={strings.yesDeletePerson(person.name)} tone="outline" onPress={removePerson} />
+            <AppText center muted>
+              {strings.sameSize}
+            </AppText>
+          </>
+        ) : (
+          <>
+            <Button
+              label={strings.sayHiTo(person.name)}
+              onPress={() => {
+                void repo.ping(person.id).then((award) => {
+                  refresh();
+                  if (award.unlocked?.length) {
+                    router.push('/gift');
+                    return;
+                  }
+                  if (award.leveledUp) {
+                    router.push(`/level-up?level=${award.level}`);
+                  }
+                });
+              }}
+            />
+            <Button label={strings.tellAbout(person.name)} tone="outline" onPress={() => router.push('/(tabs)/talk')} />
+            {state.drifting ? <Button label={strings.restPause} tone="ghost" onPress={() => router.push('/rest')} /> : null}
+          </>
+        )
       }>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Pressable
@@ -203,6 +237,14 @@ export default function DossierScreen() {
         </>
       ) : null}
       <Button label={lexicon.memories} tone="outline" onPress={() => router.push(`/memories/${person.id}`)} />
+      {confirmDelete ? (
+        <Card>
+          <AppText weight="label">{strings.deletePersonTitle(person.name)}</AppText>
+          <AppText muted>{strings.deletePersonBody(person.name)}</AppText>
+        </Card>
+      ) : (
+        <Button label={strings.deletePerson(person.name)} tone="ghost" onPress={() => setConfirmDelete(true)} />
+      )}
     </Screen>
   );
 }

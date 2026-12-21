@@ -15,6 +15,7 @@ import { DataProvider } from '@/data/provider';
 import { useNoteTaps } from '@/notify/listen';
 import { PaletteRoot, usePalette } from '@/theme/palette';
 import { colors, fonts } from '@/theme/tokens';
+import { UpdateGate } from '@/update/UpdateGate';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -74,7 +75,9 @@ export default function RootLayout() {
 
   return (
     <PaletteRoot>
-      <ThemedApp />
+      <UpdateGate>
+        <ThemedApp />
+      </UpdateGate>
     </PaletteRoot>
   );
 }

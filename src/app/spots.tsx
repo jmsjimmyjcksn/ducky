@@ -127,6 +127,11 @@ export default function SpotsScreen() {
       <AppText size={14} muted>
         {strings.howItWorks}
       </AppText>
+      {repo.storeMode() === 'mock' ? (
+        <AppText size={14} muted>
+          {strings.storeStandIn}
+        </AppText>
+      ) : null}
       <AppText size={14} muted>
         {note}
       </AppText>

@@ -12,7 +12,7 @@ export default function SubscriptionScreen() {
   const profile = snapshot.profile;
   const used = snapshot.people.length;
   const limit = spotLimit({ plan: profile.plan, packSpots: profile.packSpots, monthlyBonuses: profile.monthlyBonuses });
-  const [note, setNote] = useState<string>(strings.restored);
+  const [note, setNote] = useState('');
   return (
     <Screen footer={<Button label={strings.seeOptions} onPress={() => router.push('/spots')} />}>
       <Pressable accessibilityRole="button" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}>
@@ -52,9 +52,16 @@ export default function SubscriptionScreen() {
         }}
       />
       {flags.freeTrial ? <Button label={`Start ${lexicon.trialDays}-day free trial`} tone="ghost" onPress={() => router.push('/trial')} /> : null}
-      <AppText center muted>
-        {note}
-      </AppText>
+      {repo.storeMode() === 'mock' ? (
+        <AppText center muted>
+          {strings.storeStandIn}
+        </AppText>
+      ) : null}
+      {note ? (
+        <AppText center muted>
+          {note}
+        </AppText>
+      ) : null}
       <AppText size={12} center muted>
         {strings.cancelAnytime}
       </AppText>

@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { DebriefRecorder } from '@/components/DebriefRecorder';
 import { Ducky } from '@/components/Ducky';
 import { AppText, Badge, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
@@ -73,7 +72,6 @@ export default function RecordScreen() {
           }}
         />
       }>
-      <DebriefRecorder onUri={() => undefined} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <Badge label={strings.listening} tone="yellow" />
         <Pressable
