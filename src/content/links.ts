@@ -1,11 +1,11 @@
 /**
- * Public legal and support URLs. Leave a value empty until the live page is published.
- * Screens read these instead of hard-coding addresses.
+ * Public legal and support URLs. Screens read these instead of hard-coding addresses.
  */
 export const legalLinks = {
-  privacyPolicy: '',
-  termsOfUse: '',
-  support: '',
+  home: 'https://ducktin-legal.apps.grok.bot',
+  privacyPolicy: 'https://ducktin-legal.apps.grok.bot/privacy',
+  termsOfUse: 'https://ducktin-legal.apps.grok.bot/terms',
+  support: 'https://ducktin-legal.apps.grok.bot/support',
 } as const;
 
 export type LegalLinkKey = keyof typeof legalLinks;
