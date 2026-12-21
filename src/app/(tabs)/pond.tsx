@@ -1,23 +1,36 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { TapDucky } from '@/components/TapDucky';
-import { AppText, Button, Card, ChoiceChip, FeatherChip, GuiltBanner, Hearts, Screen, SpotDots } from '@/components/ui';
+import { DuckyLook } from '@/components/DuckyLook';
+import { AppText, Badge, Button, Card, ChoiceChip, FeatherChip, GuiltBanner, Hearts, Screen, SpotDots } from '@/components/ui';
 import { groups, lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { pondNudge } from '@/debrief/capture';
 import { contactLabel, dayKey, spotLimit } from '@/game/rules';
+import { DEFAULT_LOOK } from '@/rewards/catalog';
 import { usePalette } from '@/theme/palette';
 
 export default function PondScreen() {
   const palette = usePalette();
-  const { repo, refresh, snapshot } = useData();
+  const { repo, refresh, snapshot, tick } = useData();
   const profile = snapshot.profile;
   const people = snapshot.people;
   const [filter, setFilter] = useState<(typeof groups)[number]>('All Friends');
   const [now] = useState(() => Date.now());
   const [today] = useState(() => dayKey(new Date()));
+  const [look, setLook] = useState(DEFAULT_LOOK);
+  useEffect(() => {
+    let live = true;
+    void repo.getFun().then((fun) => {
+      if (live) {
+        setLook(fun.equippedLook);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, tick]);
   const shown = people.filter((person) => {
     if (filter === 'All Friends') {
       return true;
@@ -43,54 +56,65 @@ export default function PondScreen() {
   });
   const sparkDone = profile.sparkDay === today;
   return (
-    <Screen
-      tabbed
-      footer={
-        <Button
-          label={strings.addPerson}
-          onPress={() => {
-            void repo.canAddPerson().then((allowed) => {
-              router.push(allowed ? '/add' : '/spots');
-            });
-          }}
-        />
-      }>
-      <View style={{ alignItems: 'center', gap: 8 }}>
-        <TapDucky pose={profile.restMode ? 'sleeping' : 'happy'} size={148} />
-        <AppText size={28} weight="title" center>
+    <Screen tabbed>
+      <View
+        style={{
+          borderRadius: 24,
+          backgroundColor: palette.cream,
+          borderWidth: 1,
+          borderColor: palette.border,
+          padding: 24,
+          alignItems: 'center',
+          gap: 8,
+        }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Tap Ducky" onPress={() => router.push('/(tabs)/ducky')}>
+          <DuckyLook look={look} size={112} />
+        </Pressable>
+        <AppText size={32} weight="display" center>
           {people.length === 0 ? strings.emptyPond : lexicon.collection}
         </AppText>
         <AppText center muted>
           {people.length === 0 ? strings.emptyPondBody : strings.homeHello}
         </AppText>
+        <View style={{ width: '100%' }}>
+          <Button label={strings.talkTo} onPress={() => router.push('/(tabs)/talk')} />
+        </View>
       </View>
-      <Button label={strings.talkTo} onPress={() => router.push('/(tabs)/talk')} />
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          if (!sparkDone) {
-            void repo.completeSpark().then(() => refresh());
-          }
-        }}
+      <View
         style={{
-          minHeight: 44,
-          borderRadius: 22,
-          paddingHorizontal: 14,
-          backgroundColor: palette.surface,
-          borderWidth: 1.5,
-          borderColor: palette.hairline,
+          borderRadius: 24,
+          backgroundColor: palette.white,
+          borderWidth: 1,
+          borderColor: palette.border,
+          paddingHorizontal: 16,
+          paddingVertical: 10,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: 8,
         }}>
-        <AppText size={15} weight="label">
+        <AppText size={16} weight="label">
           {sparkDone ? strings.done : strings.dailySpark}
         </AppText>
-        <AppText size={13} muted>
-          {sparkDone ? strings.dailySparkDetail : strings.iDidIt}
-        </AppText>
-      </Pressable>
-      {people.length > 1 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            if (!sparkDone) {
+              void repo.completeSpark().then((award) => {
+                refresh();
+                if (award?.unlocked?.length) {
+                  router.push('/gift');
+                }
+              });
+            }
+          }}
+          style={{ borderRadius: 999, backgroundColor: palette.yellow, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <AppText size={12} weight="label" color={palette.text}>
+            {sparkDone ? strings.dailySparkDetail : strings.iDidIt}
+          </AppText>
+        </Pressable>
+      </View>
+      {people.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {groups.map((group) => (
             <ChoiceChip key={group} label={group} selected={filter === group} onPress={() => setFilter(group)} />
@@ -98,11 +122,13 @@ export default function PondScreen() {
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <AppText size={13} weight="label" color={palette.textSecondary}>
+        <AppText size={20} weight="title">
           {strings.yourFlock}
         </AppText>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <AppText size={13}>{strings.spots(people.length, limit)}</AppText>
+          <AppText size={12} muted>
+            {strings.spots(people.length, limit)}
+          </AppText>
           <SpotDots used={people.length} total={limit} />
         </View>
       </View>
@@ -129,36 +155,55 @@ export default function PondScreen() {
       ) : null}
       {shown.map((person) => {
         const state = contactLabel(person.lastContactAt, now);
+        const groupTone = person.groupName === 'Family' ? 'blush' : person.groupName === 'Inner Nest' || person.groupName === 'Partner' ? 'charcoal' : 'cream';
         return (
-          <Pressable key={person.id} accessibilityRole="button" onPress={() => router.push(`/person/${person.id}`)}>
-            <Card ink>
-              <AppText size={19} weight="label">
-                {person.name}
-              </AppText>
-              <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', marginTop: 6 }}>
-                <Hearts count={person.hearts} />
-                <AppText size={13} color={palette.textSecondary}>
-                  {state.label}
-                </AppText>
+          <Card key={person.id}>
+            <Pressable accessibilityRole="button" onPress={() => router.push(`/person/${person.id}`)}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <View style={{ gap: 6, flex: 1 }}>
+                  <AppText size={20} weight="title">
+                    {person.name}
+                  </AppText>
+                  <Hearts count={person.hearts} />
+                </View>
+                <Badge
+                  label={state.drifting ? strings.drifting : person.groupName === 'Friend' ? state.label : person.groupName}
+                  tone={state.drifting ? 'tangerine' : groupTone}
+                />
               </View>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
+            </Pressable>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 }}>
+              <View style={{ flex: 1 }}>
                 <Button
                   label={strings.sayHiTo(person.name.split(' ')[0] ?? person.name)}
                   onPress={() => {
                     void repo.ping(person.id).then((award) => {
                       refresh();
+                      if (award.unlocked?.length) {
+                        router.push('/gift');
+                        return;
+                      }
                       if (award.leveledUp) {
                         router.push(`/level-up?level=${award.level}`);
                       }
                     });
                   }}
                 />
-                <FeatherChip amount={lexicon.xpPing} />
               </View>
-            </Card>
-          </Pressable>
+              <FeatherChip amount={lexicon.xpPing} />
+            </View>
+          </Card>
         );
       })}
+      <Button
+        label={strings.addPerson}
+        tone="inverse"
+        onPress={() => {
+          void repo.canAddPerson().then((allowed) => {
+            router.push(allowed ? '/add' : '/spots');
+          });
+        }}
+      />
     </Screen>
   );
 }

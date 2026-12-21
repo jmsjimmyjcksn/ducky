@@ -69,7 +69,7 @@
       "userInterfaceStyle": "automatic",
       "backgroundColor": "#FFFFFF",
       "adaptiveIcon": {
-        "backgroundColor": "#387FF5",
+        "backgroundColor": "#FFF6D6",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },

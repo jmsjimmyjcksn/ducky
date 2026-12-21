@@ -14,18 +14,19 @@ These product rules are never to be broken.
 
 ## Look
 
-Jimmy set the look on 2026-12-01. It replaces the earlier navy and gold palette. The source is the logo in `assets/images/ducktin-logo.jpg`. Tokens live in `src/theme/tokens.ts`.
+Jimmy set the Dec 20 redesign look. The source is the logo in `assets/images/ducktin-logo.jpg` and the mascot in `assets/ducky/ducky-mascot.png`. Tokens live in `src/theme/tokens.ts`.
 
 | Role | Value |
 | --- | --- |
-| Background | `#FFFFFF` |
-| Surface | `#FFF9E6` |
-| Primary duck yellow | `#F7DB56` |
-| Deeper yellow, pressed and shaded | `#E4B948` |
-| Beak orange, accents and warnings | `#ED8E3E` |
-| Text | `#0D0000` |
-| Secondary text | `#5A5240` |
-| Logo blue, links and small highlights | `#387FF5` |
-| Drifting | `#E8A13A` |
+| Background | `#F5F6F8` |
+| Cards | `#FFFFFF` |
+| Primary duck yellow | `#FFD447` |
+| Warm cream tint | `#FFF6D6` |
+| Tangerine accent | `#FF9E3D` |
+| Soft blush | `#FFA3A3` / `#FFE8E8` |
+| Text | `#3F424A` |
+| Secondary text | `#6B707A` |
+| Borders | `#E2E4E9` |
+| Drifting | `#FF9E3D` |
 
-Text that sits on yellow, deeper yellow, or beak orange is `#0D0000`. White text is not used on yellow. Drifting stays a soft amber signal.
+Text that sits on yellow or tangerine is `#3F424A`. White text is used on charcoal, never on yellow. Drifting stays a soft amber/tangerine signal.

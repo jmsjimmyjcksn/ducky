@@ -5,13 +5,15 @@ import { useReduceMotion } from '@/motion/useMotion';
 
 export type DuckyPose = 'happy' | 'quack' | 'worried' | 'sleeping' | 'levelup' | 'hatching';
 
+const mascot = require('@/assets/ducky/ducky-mascot.png');
+
 const sources: Record<DuckyPose, number> = {
-  happy: require('@/assets/ducky/ducky-happy.png'),
-  quack: require('@/assets/ducky/ducky-quack.png'),
-  worried: require('@/assets/ducky/ducky-worried.png'),
-  sleeping: require('@/assets/ducky/ducky-sleeping.png'),
-  levelup: require('@/assets/ducky/ducky-levelup.png'),
-  hatching: require('@/assets/ducky/ducky-hatching.png'),
+  happy: mascot,
+  quack: mascot,
+  worried: mascot,
+  sleeping: mascot,
+  levelup: mascot,
+  hatching: mascot,
 };
 
 const labels: Record<DuckyPose, string> = {

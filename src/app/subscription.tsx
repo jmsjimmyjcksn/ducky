@@ -36,6 +36,10 @@ export default function SubscriptionScreen() {
       <Card ink>
         <AppText weight="label">{strings.getMore}</AppText>
         <AppText muted>{strings.moreDetail}</AppText>
+        <AppText size={14}>{strings.plusPerkSpots}</AppText>
+        <AppText size={14}>{strings.plusPerkCloset}</AppText>
+        <AppText size={14}>{strings.plusPerkFeathers}</AppText>
+        <AppText size={14}>{strings.plusPerkShields}</AppText>
       </Card>
       <Button
         label={strings.restore}
