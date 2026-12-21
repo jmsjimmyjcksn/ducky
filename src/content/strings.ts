@@ -308,6 +308,13 @@ export const strings = {
   questsTab: 'Quests',
   talkTab: 'Debrief',
   duckyTab: 'Ducky',
+  updateSoftTitle: 'A fresh Ducktin update is ready',
+  updateSoftBody: 'A newer Ducktin is in the App Store whenever you want it. Your pond stays on this iPhone.',
+  updateNow: 'Update',
+  updateLater: 'Later',
+  updateHardTitle: 'A newer Ducktin is ready',
+  updateHardBody: 'This copy of Ducktin needs a quick update from the App Store. Your people and memories stay on this iPhone.',
+  updateHardButton: 'Update Ducktin',
 } as const;
 
 export const loreLabels: Record<string, string> = {
