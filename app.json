@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Ducktin",
-    "owner": "jimmytin",
+    "owner": "jimmytins-team",
     "slug": "ducktin",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,8 +19,9 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSContactsUsageDescription": "Ducktin lets you pick a contact so that person's name can be saved on this iPhone. Only the name you pick is kept. Nothing is posted. You can type a name instead.",
-        "NSMicrophoneUsageDescription": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text on this iPhone. The audio is not saved. You can type instead.",
-        "NSSpeechRecognitionUsageDescription": "Ducktin turns your debrief into text on this iPhone. Speech recognition stays on this device. Nothing is sent away. You can type instead."
+        "NSMicrophoneUsageDescription": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text you can review. The audio is not saved. Typing is a separate choice.",
+        "NSSpeechRecognitionUsageDescription": "Ducktin turns your spoken debrief into text so you can see what was heard. When on-device speech is available, recognition stays on this iPhone. If it is not available, Apple may turn the speech into text. Typing is a separate choice.",
+        "NSPhotoLibraryUsageDescription": "Ducktin never opens or saves to your photo library. This notice is included because a built-in file tool can read a photo only if one is opened from Photos, and iPhone asks for permission first. Your photos stay on this iPhone."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -109,21 +110,26 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text on this iPhone. The audio is not saved. You can type instead."
+          "microphonePermission": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text you can review. The audio is not saved. Typing is a separate choice."
         }
       ],
       "expo-asset",
       [
         "expo-speech-recognition",
         {
-          "microphonePermission": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text on this iPhone. The audio is not saved. You can type instead.",
-          "speechRecognitionPermission": "Ducktin turns your debrief into text on this iPhone. Speech recognition stays on this device. Nothing is sent away. You can type instead."
+          "microphonePermission": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text you can review. The audio is not saved. Typing is a separate choice.",
+          "speechRecognitionPermission": "Ducktin turns your spoken debrief into text so you can see what was heard. When on-device speech is available, recognition stays on this iPhone. If it is not available, Apple may turn the speech into text. Typing is a separate choice."
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "7f5ceea5-5569-4134-ac99-8e708242b0f6"
+      }
     }
   }
 }

@@ -74,3 +74,27 @@ test('a thin dossier gets one gentle question, and rest mode stays quiet', () =>
   assert.match(nudge?.question ?? '', /birthday/i);
   assert.equal(pondNudge({ resting: false, askedToday: false, people: [{ id: 'maya', name: 'Maya', lore: [{ kind: 'like' }, { kind: 'event' }] }] }), null);
 });
+
+test('a spoken lowercase debrief still finds the person, memories, and a quest', () => {
+  const [group] = captureDuckytin({
+    text: "i talked to maya she loves oat-milk lattes and her interview is thursday",
+    source: 'debrief',
+    now,
+    people: [{ id: 'maya', name: 'Maya' }],
+  });
+  assert.equal(group?.personName, 'Maya');
+  assert.equal(group?.personId, 'maya');
+  assert.equal(group?.lore.some((item) => item.kind === 'like'), true);
+  assert.equal(group?.quests.some((quest) => /maya/i.test(quest.title)), true);
+});
+
+test('a spoken note still becomes a follow-up quest', () => {
+  const [group] = captureDuckytin({
+    text: 'I saw Dre after the show and we talked about the new apartment.',
+    source: 'debrief',
+    now,
+  });
+  assert.equal(group?.personName, 'Dre');
+  assert.equal((group?.lore.length ?? 0) > 0, true);
+  assert.equal(group?.quests[0]?.title, 'Check in with Dre');
+});

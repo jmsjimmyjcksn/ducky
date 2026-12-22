@@ -5,7 +5,6 @@ import { AppText, Button, Field, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { mockExtract } from '@/debrief/extract';
-import { startAppleSpeech } from '@/debrief/speech';
 
 export default function TypeScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -16,16 +15,17 @@ export default function TypeScreen() {
         <Button
           label={strings.next}
           onPress={() => {
-            void startAppleSpeech().then(async (session) => {
-              const heard = text.trim() || (await session.stop());
-              const draft = mockExtract(
-                heard,
-                snapshot.people.map((person) => ({ id: person.id, name: person.name })),
-              );
-              void repo.setDraft(draft).then(() => {
-                refresh();
-                router.replace('/voice/review');
-              });
+            const heard = text.trim();
+            if (!heard) {
+              return;
+            }
+            const draft = mockExtract(
+              heard,
+              snapshot.people.map((person) => ({ id: person.id, name: person.name })),
+            );
+            void repo.setDraft(draft).then(() => {
+              refresh();
+              router.replace('/voice/review');
             });
           }}
         />
@@ -34,7 +34,6 @@ export default function TypeScreen() {
         {strings.typeTitle}
       </AppText>
       <AppText muted>{strings.typeBody}</AppText>
-      <AppText muted>{strings.speechUnavailable}</AppText>
       <Field value={text} onChangeText={setText} placeholder={strings.typePlaceholder} />
       <AppText size={13} muted>
         {strings.mockNote}

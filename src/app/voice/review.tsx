@@ -6,6 +6,7 @@ import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { lexicon, loreLabels, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import type { DebriefDraft } from '@/data/types';
+import { mockExtract } from '@/debrief/extract';
 
 export default function ReviewScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -19,6 +20,7 @@ export default function ReviewScreen() {
     );
   }
   const groups = draft.captures?.length ? draft.captures : [draft];
+  const people = snapshot.people.map((person) => ({ id: person.id, name: person.name }));
   return (
     <Screen
       footer={
@@ -57,6 +59,21 @@ export default function ReviewScreen() {
         {strings.heardTitle}
       </AppText>
       <AppText muted>{strings.heardDetail}</AppText>
+      <Card>
+        <AppText size={13} weight="label" muted>
+          {strings.youSaidLabel}
+        </AppText>
+        <Field
+          value={draft.transcript}
+          onChangeText={(transcript) => {
+            const next = mockExtract(transcript, people);
+            setDraft({
+              ...next,
+              personName: next.personName,
+            });
+          }}
+        />
+      </Card>
       <Card ink>
         <AppText size={13} muted>
           {strings.youTalkedTo}

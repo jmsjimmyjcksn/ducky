@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking, Pressable, View } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
 import { AppText, Badge, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { mockExtract } from '@/debrief/extract';
+import { nextAfterVoiceStop } from '@/debrief/speech-plan';
 import { startAppleSpeech, type SpeechSession } from '@/debrief/speech';
 import { useReduceMotion } from '@/motion/useMotion';
 import { usePalette } from '@/theme/palette';
@@ -23,7 +24,27 @@ export default function RecordScreen() {
   const { repo, refresh, snapshot } = useData();
   const [seconds, setSeconds] = useState(0);
   const [speechOn, setSpeechOn] = useState(false);
+  const [starting, setStarting] = useState(true);
+  const [transcript, setTranscript] = useState('');
+  const [volume, setVolume] = useState(0);
+  const [problem, setProblem] = useState<string | null>(null);
   const sessionRef = useRef<SpeechSession | null>(null);
+  const unsubRef = useRef<(() => void) | null>(null);
+
+  const attach = useCallback((session: SpeechSession) => {
+    unsubRef.current?.();
+    sessionRef.current = session;
+    setSpeechOn(session.available);
+    setStarting(false);
+    setProblem(session.message ?? (session.available ? null : strings.speechUnavailable));
+    unsubRef.current = session.subscribe((text, level) => {
+      setTranscript(text);
+      setVolume(level);
+      if (session.message) {
+        setProblem(session.message);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     const id = setInterval(() => setSeconds((current) => current + 1), 1000);
@@ -37,43 +58,69 @@ export default function RecordScreen() {
         void session.stop();
         return;
       }
-      sessionRef.current = session;
-      setSpeechOn(session.available);
+      attach(session);
     });
     return () => {
       cancelled = true;
+      unsubRef.current?.();
+      unsubRef.current = null;
       const session = sessionRef.current;
       sessionRef.current = null;
       void session?.stop();
     };
-  }, []);
+  }, [attach]);
+
+  const finish = () => {
+    void (async () => {
+      const heard = (await sessionRef.current?.stop()) ?? transcript;
+      sessionRef.current = null;
+      unsubRef.current?.();
+      unsubRef.current = null;
+      if (nextAfterVoiceStop(heard) === 'stay') {
+        setSpeechOn(false);
+        setProblem(strings.noHeardYet);
+        return;
+      }
+      const draft = mockExtract(
+        heard,
+        snapshot.people.map((person) => ({ id: person.id, name: person.name })),
+      );
+      await repo.setDraft(draft);
+      refresh();
+      router.replace('/voice/review');
+    })();
+  };
+
+  const retry = () => {
+    void sessionRef.current?.stop();
+    sessionRef.current = null;
+    setTranscript('');
+    setStarting(true);
+    setProblem(null);
+    void startAppleSpeech().then((session) => {
+      attach(session);
+    });
+  };
+
+  const bars = Array.from({ length: reduce ? 8 : 13 }, (_, index) => {
+    const heard = Math.max(0, volume + 2);
+    const height = 16 + ((index * 11 + Math.round(heard * 8)) % 48);
+    return height;
+  });
 
   return (
     <Screen
       footer={
-        <Button
-          label={strings.tapToFinish}
-          onPress={() => {
-            void (async () => {
-              const heard = (await sessionRef.current?.stop()) ?? '';
-              sessionRef.current = null;
-              if (!heard) {
-                router.replace('/voice/type');
-                return;
-              }
-              const draft = mockExtract(
-                heard,
-                snapshot.people.map((person) => ({ id: person.id, name: person.name })),
-              );
-              await repo.setDraft(draft);
-              refresh();
-              router.replace('/voice/review');
-            })();
-          }}
-        />
+        <>
+          <Button label={strings.tapToFinish} onPress={finish} />
+          {problem ? <Button label={strings.speechRetry} tone="outline" onPress={retry} /> : null}
+          {problem ? (
+            <Button label={strings.speechTypeSeparate} tone="ghost" onPress={() => router.replace('/voice/type')} />
+          ) : null}
+        </>
       }>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Badge label={strings.listening} tone="yellow" />
+        <Badge label={speechOn ? strings.listening : starting ? strings.speechStarting : strings.speechRetry} tone="yellow" />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cancel recording"
@@ -115,14 +162,14 @@ export default function RecordScreen() {
           {clock(seconds)}
         </AppText>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, height: 64 }}>
-          {Array.from({ length: reduce ? 8 : 13 }, (_, index) => (
+          {bars.map((height, index) => (
             <View
               key={index}
               style={{
                 width: 8,
-                height: 16 + ((index * 11) % 48),
+                height,
                 borderRadius: 4,
-                backgroundColor: index < 6 ? palette.text : palette.yellow,
+                backgroundColor: volume > 0 ? palette.tangerine : index < 6 ? palette.text : palette.yellow,
               }}
             />
           ))}
@@ -132,9 +179,18 @@ export default function RecordScreen() {
         </AppText>
       </View>
       <Card>
-        <AppText size={14} muted>
-          {speechOn ? strings.speechListening : strings.speechUnavailable}
+        <AppText size={13} weight="label" muted>
+          {strings.heardLive}
         </AppText>
+        <AppText size={18}>{transcript.trim() ? transcript : strings.heardLiveEmpty}</AppText>
+      </Card>
+      <Card>
+        <AppText size={14} muted>
+          {problem ?? (speechOn ? strings.speechListening : starting ? strings.speechStarting : strings.speechUnavailable)}
+        </AppText>
+        {problem ? (
+          <Button label={strings.openSettings} tone="ghost" onPress={() => void Linking.openSettings()} />
+        ) : null}
       </Card>
     </Screen>
   );

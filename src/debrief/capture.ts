@@ -304,6 +304,15 @@ function questsFor(name: string, lore: LoreFact[], sentence: string): QuestIdea[
       });
     }
   }
+  if (quests.length === 0 && lore.length > 0) {
+    quests.push({
+      title: `Check in with ${who}`,
+      sourceLine: lore[0]?.detail ?? sentence,
+      energyMinutes: 2,
+      dueAt: lore.find((item) => item.aboutDate)?.aboutDate ?? null,
+      feathers: QUEST_FEATHERS,
+    });
+  }
   return dedupeQuests(quests, []);
 }
 
@@ -397,6 +406,53 @@ function sentencesOf(text: string): string[] {
   return parts.length > 0 ? parts : [clean(text)].filter(Boolean);
 }
 
+const SKIP_NAMES = new Set([
+  'she',
+  'he',
+  'they',
+  'the',
+  'her',
+  'his',
+  'and',
+  'when',
+  'i',
+  'we',
+  'you',
+  'it',
+  'this',
+  'that',
+  'there',
+  'today',
+  'tomorrow',
+  'tonight',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+]);
+
+function titleName(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return trimmed;
+  }
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
+}
+
+function usableName(name: string | undefined): string | null {
+  if (!name) {
+    return null;
+  }
+  const value = name.trim();
+  if (value.length < 2 || SKIP_NAMES.has(value.toLowerCase())) {
+    return null;
+  }
+  return titleName(value);
+}
+
 function subjectName(sentence: string, people: { id: string; name: string }[], fallback: string): string {
   const lower = sentence.toLowerCase();
   const known = people.find((person) => {
@@ -407,14 +463,22 @@ function subjectName(sentence: string, people: { id: string; name: string }[], f
   if (known) {
     return known.name;
   }
-  const named = sentence.match(/\b([A-Z][a-z]+)(?:'s|\s+(?:loves|likes|has|got|is|was|said)\b)/);
-  const skip = ['She', 'He', 'They', 'The', 'Her', 'His', 'And', 'When'];
-  if (named?.[1] && !skip.includes(named[1])) {
-    return named[1];
+  const spoken = sentence.match(
+    /\b(?:talked to|saw|met|with|about|for)\s+([A-Za-z][a-z]{1,20})\b/i,
+  );
+  const spokenName = usableName(spoken?.[1]);
+  if (spokenName) {
+    return spokenName;
+  }
+  const named = sentence.match(/\b([A-Za-z][a-z]{1,20})(?:'s|\s+(?:loves|likes|has|got|is|was|said)\b)/i);
+  const namedPerson = usableName(named?.[1]);
+  if (namedPerson) {
+    return namedPerson;
   }
   const leading = sentence.match(/^([A-Z][a-z]+)\b/);
-  if (leading?.[1] && !skip.includes(leading[1])) {
-    return leading[1];
+  const leadingName = usableName(leading?.[1]);
+  if (leadingName) {
+    return leadingName;
   }
   return fallback;
 }

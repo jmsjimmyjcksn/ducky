@@ -1,24 +1,55 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { Linking } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
+import { requestDebriefPermissions } from '@/debrief/speech';
 
 export default function MicScreen() {
   const { repo, refresh } = useData();
-  const allow = (granted: boolean) => {
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const finishAsk = () => {
     void repo.setMicAsked().then(() => {
       refresh();
-      router.replace(granted ? '/voice/record' : '/voice/type');
     });
   };
+
+  const allow = () => {
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    void requestDebriefPermissions()
+      .then((permission) => {
+        finishAsk();
+        if (permission.granted) {
+          router.replace('/voice/record');
+          return;
+        }
+        setMessage(permission.message ?? strings.speechUnavailable);
+      })
+      .finally(() => {
+        setBusy(false);
+      });
+  };
+
+  const typeInstead = () => {
+    finishAsk();
+    router.replace('/voice/type');
+  };
+
   return (
     <Screen
       footer={
         <>
-          <Button label={strings.micAllow} onPress={() => allow(true)} />
-          <Button label={strings.micType} tone="outline" onPress={() => allow(false)} />
+          <Button label={strings.micAllow} onPress={allow} />
+          {message ? <Button label={strings.openSettings} tone="outline" onPress={() => void Linking.openSettings()} /> : null}
+          <Button label={strings.micType} tone="outline" onPress={typeInstead} />
         </>
       }>
       <AppText size={44} weight="title" center>
@@ -28,6 +59,7 @@ export default function MicScreen() {
       <AppText center muted>
         {strings.micBody}
       </AppText>
+      {message ? <AppText center>{message}</AppText> : null}
     </Screen>
   );
 }
