@@ -18,6 +18,7 @@ export default function ClosetScreen() {
   const { repo, refresh, tick, snapshot } = useData();
   const [category, setCategory] = useState<RewardCategory>('Hats');
   const [owned, setOwned] = useState<string[]>([]);
+  const [stacks, setStacks] = useState<Record<string, number>>({});
   const [look, setLook] = useState<EquippedLook>(DEFAULT_LOOK);
   const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => {
@@ -26,6 +27,11 @@ export default function ClosetScreen() {
       if (live) {
         setOwned(fun.unlockedRewards);
         setLook(fun.equippedLook);
+        void repo.getRewardStacks().then((next) => {
+          if (live) {
+            setStacks(next);
+          }
+        });
       }
     });
     return () => {
@@ -146,7 +152,7 @@ export default function ClosetScreen() {
                   {item.name}
                 </AppText>
                 <AppText size={12} muted center>
-                  {unlocked ? 'Owned' : 'Not owned yet'}
+                  {unlocked ? ((stacks[item.id] ?? 1) > 1 ? `Owned ×${stacks[item.id]}` : 'Owned') : 'Not owned yet'}
                 </AppText>
               </Pressable>
             );

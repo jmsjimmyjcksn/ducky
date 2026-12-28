@@ -69,7 +69,7 @@ export default function OutOfOpensScreen() {
           backgroundColor: palette.creamSoft,
           padding: 16,
         }}>
-        <AppText muted>Fresh opens are not scheduled yet.</AppText>
+        <AppText muted>Fresh opens tomorrow at 9 AM</AppText>
       </View>
       <View
         style={{
@@ -80,9 +80,9 @@ export default function OutOfOpensScreen() {
           padding: 16,
           boxShadow: stickerShadow.chip,
         }}>
-        <AppText weight="label">Reload pack — skip the wait</AppText>
+        <AppText weight="label">A Debrief or today&apos;s quest can add an open.</AppText>
         <AppText size={13} muted>
-          This pack is not for sale in this build.
+          Paid reloads are not in this build.
         </AppText>
       </View>
     </View>

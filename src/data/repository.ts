@@ -10,8 +10,14 @@ import { funConfig } from '@/fun/config';
 import { boostedAmount, chestReady, CHEST_FEATHERS, decorCost, magnetActive, magnetUntil, noteQuestToday, POND_DECOR, trySpendFeathers } from '@/fun/rules';
 import { morningSendAlreadyCounted, postcardStatusAfterSave, requirePersonId, requireThought } from '@/data/backend';
 import { nextGrowthStage } from '@/companion/growth';
-import { openMysteryBox } from '@/rewards/mystery';
-import { DEFAULT_LOOK, type EquippedLook, type RewardItem } from '@/rewards/catalog';
+import {
+  MYSTERY_BOX_COST,
+  mysteryDayKey,
+  opensLeft,
+  rollMysteryPrize,
+  type MysteryPrize,
+} from '@/rewards/mystery';
+import { DEFAULT_LOOK, rewardById, type EquippedLook, type RewardItem } from '@/rewards/catalog';
 import { equipItem, mergeUnlocked, newlyUnlocked, sanitizeLook, starterUnlocked } from '@/rewards/unlock';
 import { applyStreakWithShields, isPlusPlan, monthlyPlusDrop, plusFeatherAward, refillPlusShields } from '@/plus/perks';
 import type {
@@ -191,6 +197,13 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   await ensureColumn(db, 'fun', 'plus_shield_month', 'ALTER TABLE fun ADD COLUMN plus_shield_month TEXT');
   await ensureColumn(db, 'fun', 'plus_drop_month', 'ALTER TABLE fun ADD COLUMN plus_drop_month TEXT');
   await ensureColumn(db, 'fun', 'shield_notice', 'ALTER TABLE fun ADD COLUMN shield_notice TEXT');
+  await ensureColumn(db, 'fun', 'mystery_day', 'ALTER TABLE fun ADD COLUMN mystery_day TEXT');
+  await ensureColumn(db, 'fun', 'mystery_used', 'ALTER TABLE fun ADD COLUMN mystery_used INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'fun', 'mystery_bonus', 'ALTER TABLE fun ADD COLUMN mystery_bonus INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'fun', 'mystery_debrief_day', 'ALTER TABLE fun ADD COLUMN mystery_debrief_day TEXT');
+  await ensureColumn(db, 'fun', 'mystery_quest_day', 'ALTER TABLE fun ADD COLUMN mystery_quest_day TEXT');
+  await ensureColumn(db, 'fun', 'mystery_prize', 'ALTER TABLE fun ADD COLUMN mystery_prize TEXT');
+  await ensureColumn(db, 'fun', 'reward_stacks', "ALTER TABLE fun ADD COLUMN reward_stacks TEXT NOT NULL DEFAULT '{}'");
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS draft (
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -597,6 +610,7 @@ export class Repository {
     );
     await this.startBoost('magnet');
     await this.clearDraft();
+    await this.grantMysteryOpen('debrief');
     const unlocked = await this.evaluateRewards();
     return { ...award, personId, followUps: draft.followUps ?? [], unlocked };
   }
@@ -1100,6 +1114,7 @@ export class Repository {
       today,
       personId,
     );
+    await this.grantMysteryOpen('quest');
     const unlocked = await this.evaluateRewards();
     return { ...award, unlocked };
   }
@@ -1145,9 +1160,138 @@ export class Repository {
     return next;
   }
 
-  async openMysteryBox() {
+  private async mysteryState(now = new Date()) {
+    const day = mysteryDayKey(now);
+    const row = await this.db.getFirstAsync<{
+      mystery_day: string | null;
+      mystery_used: number | null;
+      mystery_bonus: number | null;
+      mystery_debrief_day: string | null;
+      mystery_quest_day: string | null;
+      mystery_prize: string | null;
+    }>('SELECT mystery_day, mystery_used, mystery_bonus, mystery_debrief_day, mystery_quest_day, mystery_prize FROM fun WHERE id = 1');
+    if (row?.mystery_day !== day) {
+      await this.db.runAsync(
+        'UPDATE fun SET mystery_day = ?, mystery_used = 0, mystery_bonus = 0, mystery_debrief_day = NULL, mystery_quest_day = NULL WHERE id = 1',
+        day,
+      );
+      return { day, used: 0, bonus: 0, debriefDay: null as string | null, questDay: null as string | null, prize: null as MysteryPrize | null };
+    }
+    let prize: MysteryPrize | null = null;
+    if (row.mystery_prize) {
+      try {
+        prize = JSON.parse(row.mystery_prize) as MysteryPrize;
+      } catch {
+        prize = null;
+      }
+    }
+    return {
+      day,
+      used: row.mystery_used ?? 0,
+      bonus: row.mystery_bonus ?? 0,
+      debriefDay: row.mystery_debrief_day,
+      questDay: row.mystery_quest_day,
+      prize,
+    };
+  }
+
+  async getMystery() {
+    const state = await this.mysteryState();
     const profile = await this.getProfile();
-    return openMysteryBox(profile.feathers);
+    return {
+      cost: MYSTERY_BOX_COST,
+      opensLeft: opensLeft(state.used, state.bonus),
+      feathers: profile.feathers,
+      prize: state.prize,
+    };
+  }
+
+  async grantMysteryOpen(source: 'debrief' | 'quest') {
+    const state = await this.mysteryState();
+    const column = source === 'debrief' ? 'mystery_debrief_day' : 'mystery_quest_day';
+    const already = source === 'debrief' ? state.debriefDay : state.questDay;
+    if (already === state.day) {
+      return;
+    }
+    await this.db.runAsync(`UPDATE fun SET mystery_bonus = ?, ${column} = ? WHERE id = 1`, state.bonus + 1, state.day);
+  }
+
+  async openMysteryBox(rolls?: { kindRoll: number; itemRoll: number }) {
+    const profile = await this.getProfile();
+    const fun = await this.getFun();
+    const state = await this.mysteryState();
+    const left = opensLeft(state.used, state.bonus);
+    if (left <= 0) {
+      return { ok: false as const, reason: 'out-of-opens' as const, feathers: profile.feathers, opensLeft: 0, prize: null };
+    }
+    const spent = trySpendFeathers(profile.feathers, MYSTERY_BOX_COST);
+    if (!spent.ok) {
+      return { ok: false as const, reason: 'short' as const, feathers: profile.feathers, opensLeft: left, prize: null, shortfall: spent.shortfall };
+    }
+    const prize = rollMysteryPrize({
+      kindRoll: rolls?.kindRoll ?? Math.random(),
+      itemRoll: rolls?.itemRoll ?? Math.random(),
+      ownedRewards: fun.unlockedRewards,
+      ownedDecor: fun.ownedDecor,
+      isPlus: isPlusPlan(profile.plan),
+    });
+    await this.db.runAsync('UPDATE profile SET feathers = ? WHERE id = 1', spent.feathers);
+    if (prize.rewardId && !prize.duplicate) {
+      const item = rewardById(prize.rewardId);
+      if (item) {
+        const unlocked = mergeUnlocked(fun.unlockedRewards, [item]);
+        await this.db.runAsync('UPDATE fun SET unlocked_rewards = ? WHERE id = 1', unlocked.join(','));
+      }
+    }
+    if (prize.decorId && !fun.ownedDecor.includes(prize.decorId)) {
+      await this.db.runAsync('UPDATE fun SET owned_decor = ? WHERE id = 1', [...fun.ownedDecor, prize.decorId].join(','));
+    }
+    if (prize.feathers > 0) {
+      const latest = await this.getProfile();
+      await this.saveFeathers(awardFeathers(latest.feathers, prize.feathers));
+    }
+    await this.db.runAsync(
+      'UPDATE fun SET mystery_used = ?, mystery_prize = ? WHERE id = 1',
+      state.used + 1,
+      JSON.stringify(prize),
+    );
+    const after = await this.getProfile();
+    return {
+      ok: true as const,
+      reason: null,
+      feathers: after.feathers,
+      opensLeft: opensLeft(state.used + 1, state.bonus),
+      prize,
+    };
+  }
+
+  async getRewardStacks() {
+    const row = await this.db.getFirstAsync<{ reward_stacks: string | null }>('SELECT reward_stacks FROM fun WHERE id = 1');
+    try {
+      const parsed = JSON.parse(row?.reward_stacks || '{}') as Record<string, number>;
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+
+  async resolveMysteryDuplicate(choice: 'stack' | 'feathers') {
+    const state = await this.mysteryState();
+    const prize = state.prize;
+    if (!prize?.duplicate || !prize.rewardId || prize.choice) {
+      return prize;
+    }
+    if (choice === 'stack') {
+      const stacks = await this.getRewardStacks();
+      const next = { ...stacks, [prize.rewardId]: Math.max(1, stacks[prize.rewardId] ?? 1) + 1 };
+      await this.db.runAsync('UPDATE fun SET reward_stacks = ? WHERE id = 1', JSON.stringify(next));
+    } else {
+      const profile = await this.getProfile();
+      await this.saveFeathers(awardFeathers(profile.feathers, 15));
+    }
+    const resolved = { ...prize, choice, feathers: choice === 'feathers' ? 15 : 0 };
+    await this.db.runAsync('UPDATE fun SET mystery_prize = ? WHERE id = 1', JSON.stringify(resolved));
+    return resolved;
   }
 
   async listPostcards() {

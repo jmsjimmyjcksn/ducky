@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton, FeatherPill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
-import { MYSTERY_BOX_COST, openMysteryBox } from '@/rewards/mystery';
+import { MYSTERY_BOX_COST } from '@/rewards/mystery';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
 
@@ -19,8 +20,36 @@ const INSIDE = [
 export default function MysteryScreen() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const { snapshot } = useData();
-  const costLabel = MYSTERY_BOX_COST === null ? 'Open — cost not set' : `Open — ${MYSTERY_BOX_COST} feathers`;
+  const { repo, refresh, snapshot } = useData();
+  const [opens, setOpens] = useState(3);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    void repo.getMystery().then((state) => {
+      if (live) {
+        setOpens(state.opensLeft);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [repo, snapshot.profile.feathers]);
+
+  const open = () => {
+    void repo.openMysteryBox().then((result) => {
+      refresh();
+      if (!result.ok && result.reason === 'out-of-opens') {
+        router.push('/out-of-opens');
+        return;
+      }
+      if (!result.ok) {
+        setNote(`Need ${MYSTERY_BOX_COST} Feathers to open.`);
+        return;
+      }
+      router.push('/mystery-reveal');
+    });
+  };
+
   return (
     <View
       style={{
@@ -61,21 +90,21 @@ export default function MysteryScreen() {
             paddingVertical: 6,
           }}>
           <AppText size={13} weight="label">
-            Opens stay unset
+            {opens === 1 ? '1 open left today' : `${opens} opens left today`}
           </AppText>
         </View>
         <View style={{ width: '100%' }}>
-          <StickerButton
-            label={costLabel}
-            disabled
-            onPress={() => {
-              openMysteryBox(snapshot.profile.feathers);
-            }}
-          />
+          <StickerButton label={`Open — ${MYSTERY_BOX_COST} feathers`} onPress={open} />
         </View>
-        <AppText size={13} muted center>
-          Cost and odds are not set yet, so this box does not open and does not spend Feathers.
-        </AppText>
+        {note ? (
+          <AppText size={13} muted center>
+            {note}
+          </AppText>
+        ) : (
+          <AppText size={13} muted center>
+            A random roll. Outfit, pond, feathers, or something rare.
+          </AppText>
+        )}
       </View>
       <View style={{ gap: 8 }}>
         <AppText size={13} muted center>

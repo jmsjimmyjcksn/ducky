@@ -1,19 +1,196 @@
+import { dayKey } from '../game/rules';
+import { POND_DECOR } from '../fun/rules';
+import { REWARDS, rewardById, type RewardItem } from './catalog';
+
 /**
- * Mystery box cost and odds are Jimmy's call. This placeholder does not
- * spend Feathers or roll a prize.
+ * Mystery box roll.
+ * Cost and daily opens follow the Dec 28 mockups: 50 Feathers, 3 opens,
+ * refresh at 9 AM. Odds are a weighted random roll, not an even split.
+ * A won wearable or pond item is owned and is not auto-worn.
+ * Paid reloads stay out of this build.
  */
-export const MYSTERY_BOX_COST = null;
-export const MYSTERY_BOX_ODDS = null;
+export const MYSTERY_BOX_COST = 50;
+export const MYSTERY_DAILY_OPENS = 3;
+export const MYSTERY_REFRESH_HOUR = 9;
+export const MYSTERY_FEATHER_BUNDLE = 20;
+export const MYSTERY_DUPLICATE_FEATHERS = 15;
+
+export const MYSTERY_BOX_ODDS = {
+  outfit: 40,
+  pond: 30,
+  feathers: 20,
+  rare: 10,
+} as const;
+
+export type MysteryKind = keyof typeof MYSTERY_BOX_ODDS;
+
+export type MysteryPrize = {
+  kind: MysteryKind;
+  title: string;
+  rarity: 'Common' | 'Rare' | 'Feathers';
+  rewardId: string | null;
+  decorId: string | null;
+  feathers: number;
+  duplicate: boolean;
+  /** Duplicate outfits wait for a choice: stack the extra, or take 15 Feathers. */
+  choice: 'stack' | 'feathers' | null;
+};
 
 export function mysteryBoxReady(): boolean {
-  return MYSTERY_BOX_COST !== null && MYSTERY_BOX_ODDS !== null;
+  return true;
 }
 
-export function openMysteryBox(feathers: number): { ok: false; feathers: number; reason: string } {
-  void feathers;
+/** The mystery day turns over at 9 AM, not at midnight. */
+export function mysteryDayKey(date: Date): string {
+  const shifted = new Date(date.getTime() - MYSTERY_REFRESH_HOUR * 60 * 60 * 1000);
+  return dayKey(shifted);
+}
+
+export function opensLeft(used: number, bonus: number): number {
+  return Math.max(0, MYSTERY_DAILY_OPENS + Math.max(0, bonus) - Math.max(0, used));
+}
+
+export function pickMysteryKind(roll: number): MysteryKind {
+  const ticket = Math.min(99, Math.max(0, Math.floor(roll * 100)));
+  if (ticket < MYSTERY_BOX_ODDS.outfit) {
+    return 'outfit';
+  }
+  if (ticket < MYSTERY_BOX_ODDS.outfit + MYSTERY_BOX_ODDS.pond) {
+    return 'pond';
+  }
+  if (ticket < MYSTERY_BOX_ODDS.outfit + MYSTERY_BOX_ODDS.pond + MYSTERY_BOX_ODDS.feathers) {
+    return 'feathers';
+  }
+  return 'rare';
+}
+
+function pickIndex(length: number, roll: number): number {
+  if (length <= 0) {
+    return 0;
+  }
+  return Math.min(length - 1, Math.floor(Math.max(0, roll) * length));
+}
+
+function outfitPool(isPlus: boolean): RewardItem[] {
+  return REWARDS.filter((item) => item.category !== 'Backgrounds' && item.rarity === 'Common' && (!item.plusOnly || isPlus));
+}
+
+function rarePool(isPlus: boolean): RewardItem[] {
+  return REWARDS.filter((item) => (item.rarity === 'Rare' || item.rarity === 'Epic') && (!item.plusOnly || isPlus));
+}
+
+function pondRewards(isPlus: boolean): RewardItem[] {
+  return REWARDS.filter((item) => item.category === 'Backgrounds' && item.rarity !== 'Epic' && (!item.plusOnly || isPlus));
+}
+
+function featherPrize(duplicate: boolean): MysteryPrize {
   return {
-    ok: false,
-    feathers,
-    reason: 'Cost and odds are not set yet, so this box does not open and does not spend Feathers.',
+    kind: 'feathers',
+    title: duplicate ? `${MYSTERY_DUPLICATE_FEATHERS} Feathers` : `${MYSTERY_FEATHER_BUNDLE} Feathers`,
+    rarity: 'Feathers',
+    rewardId: null,
+    decorId: null,
+    feathers: duplicate ? MYSTERY_DUPLICATE_FEATHERS : MYSTERY_FEATHER_BUNDLE,
+    duplicate,
+    choice: duplicate ? 'feathers' : null,
   };
+}
+
+function duplicateOutfit(item: RewardItem, kind: MysteryKind): MysteryPrize {
+  return {
+    kind,
+    title: item.name,
+    rarity: item.rarity === 'Common' ? 'Common' : 'Rare',
+    rewardId: item.id,
+    decorId: null,
+    feathers: 0,
+    duplicate: true,
+    choice: null,
+  };
+}
+
+export function rollMysteryPrize(input: {
+  kindRoll: number;
+  itemRoll: number;
+  ownedRewards: string[];
+  ownedDecor: string[];
+  isPlus: boolean;
+}): MysteryPrize {
+  const kind = pickMysteryKind(input.kindRoll);
+  if (kind === 'feathers') {
+    return featherPrize(false);
+  }
+  if (kind === 'pond') {
+    const backgrounds = pondRewards(input.isPlus);
+    const decor = POND_DECOR.map((item) => ({ id: item.id, name: item.name }));
+    const poolSize = backgrounds.length + decor.length;
+    if (poolSize === 0) {
+      return featherPrize(false);
+    }
+    const index = pickIndex(poolSize, input.itemRoll);
+    if (index < backgrounds.length) {
+      const item = backgrounds[index]!;
+      if (input.ownedRewards.includes(item.id)) {
+        return { ...featherPrize(true), kind: 'pond' };
+      }
+      return {
+        kind: 'pond',
+        title: item.name,
+        rarity: item.rarity === 'Rare' ? 'Rare' : 'Common',
+        rewardId: item.id,
+        decorId: null,
+        feathers: 0,
+        duplicate: false,
+        choice: null,
+      };
+    }
+    const item = decor[index - backgrounds.length]!;
+    if (input.ownedDecor.includes(item.id)) {
+      return { ...featherPrize(true), kind: 'pond' };
+    }
+    return {
+      kind: 'pond',
+      title: item.name,
+      rarity: 'Common',
+      rewardId: null,
+      decorId: item.id,
+      feathers: 0,
+      duplicate: false,
+      choice: null,
+    };
+  }
+  const pool = kind === 'rare' ? rarePool(input.isPlus) : outfitPool(input.isPlus);
+  if (pool.length === 0) {
+    return featherPrize(false);
+  }
+  const item = pool[pickIndex(pool.length, input.itemRoll)]!;
+  if (input.ownedRewards.includes(item.id)) {
+    return duplicateOutfit(item, kind);
+  }
+  return {
+    kind,
+    title: item.name,
+    rarity: item.rarity === 'Common' ? 'Common' : 'Rare',
+    rewardId: item.id,
+    decorId: null,
+    feathers: 0,
+    duplicate: false,
+    choice: null,
+  };
+}
+
+export function prizeLabel(prize: MysteryPrize): string {
+  if (prize.duplicate && prize.choice === 'feathers') {
+    return `Already owned. ${MYSTERY_DUPLICATE_FEATHERS} Feathers instead.`;
+  }
+  if (prize.duplicate && prize.choice === 'stack') {
+    return `${prize.title}, stacked`;
+  }
+  if (prize.duplicate && prize.rewardId) {
+    return prize.title;
+  }
+  if (prize.rewardId) {
+    return rewardById(prize.rewardId)?.name ?? prize.title;
+  }
+  return prize.title;
 }
