@@ -8,6 +8,7 @@ import { AppText } from '@/components/ui';
 import { GROWTH_STAGES } from '@/companion/growth';
 import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
+import { lookBackgroundColor } from '@/rewards/catalog';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
 
@@ -20,7 +21,7 @@ export default function GrowthScreen() {
     <View
       style={{
         flex: 1,
-        backgroundColor: palette.cream,
+        backgroundColor: lookBackgroundColor(look.background),
         paddingTop: insets.top + 16,
         paddingHorizontal: 24,
         paddingBottom: insets.bottom + 16,

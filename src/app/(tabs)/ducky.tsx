@@ -11,6 +11,7 @@ import { useData } from '@/data/provider';
 import { contactLabel } from '@/game/rules';
 import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
+import { lookBackgroundColor } from '@/rewards/catalog';
 import { usePalette } from '@/theme/palette';
 
 export default function DuckyScreen() {
@@ -22,7 +23,7 @@ export default function DuckyScreen() {
   const stage = useGrowth();
   return (
     <PondStage
-      kind={quiet ? 'lonely' : 'spring'}
+      backgroundId={look.background}
       header={
         <View style={{ width: '100%', gap: 8 }}>
           <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={{ alignSelf: 'flex-end' }}>
@@ -70,7 +71,7 @@ export default function DuckyScreen() {
               borderRadius: 88,
               borderWidth: 10,
               borderColor: palette.yellow,
-              backgroundColor: palette.cream,
+              backgroundColor: lookBackgroundColor(look.background),
               alignItems: 'center',
               justifyContent: 'center',
               overflow: 'hidden',

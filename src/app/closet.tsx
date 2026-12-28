@@ -7,7 +7,7 @@ import { DuckyLook } from '@/components/DuckyLook';
 import { BackButton, FeatherPill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
-import { DEFAULT_LOOK, REWARD_CATEGORIES, REWARDS, categorySlot, unlockLabel, type EquippedLook, type RewardCategory } from '@/rewards/catalog';
+import { DEFAULT_LOOK, REWARD_CATEGORIES, REWARDS, categorySlot, lookBackgroundColor, unlockLabel, type EquippedLook, type RewardCategory } from '@/rewards/catalog';
 import { equippedSummary } from '@/rewards/unlock';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
@@ -42,13 +42,25 @@ export default function ClosetScreen() {
   const items = REWARDS.filter((item) => item.category === category);
   const slot = categorySlot(category);
   return (
-    <View style={{ flex: 1, backgroundColor: palette.cream, paddingTop: insets.top + 16 }}>
+    <View style={{ flex: 1, backgroundColor: lookBackgroundColor(look.background), paddingTop: insets.top + 16 }}>
       <View style={{ paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <BackButton onPress={() => router.back()} label="Back to Ducky Companion Home" />
         <FeatherPill amount={snapshot.profile.feathers} />
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 24, gap: 16, alignItems: 'center' }}>
-        <DuckyLook look={look} size={160} />
+        <View
+          style={{
+            width: 196,
+            height: 196,
+            borderRadius: 98,
+            borderWidth: 3,
+            borderColor: palette.border,
+            backgroundColor: lookBackgroundColor(look.background),
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}>
+          <DuckyLook look={look} size={160} />
+        </View>
         <AppText size={13} muted center>
           Wearing: {equippedSummary(look)}
         </AppText>

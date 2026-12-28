@@ -70,6 +70,14 @@ export const BACKGROUND_COLORS: Record<string, string> = {
   'starlight-pond': '#2C3358',
 };
 
+/** Closet backdrop. Quiet White is plain white, and unknown ids fall back to it. */
+export function lookBackgroundColor(id: string | null | undefined): string {
+  if (!id) {
+    return BACKGROUND_COLORS['quiet-white']!;
+  }
+  return BACKGROUND_COLORS[id] ?? BACKGROUND_COLORS['quiet-white']!;
+}
+
 export function rewardById(id: string): RewardItem | undefined {
   return REWARDS.find((item) => item.id === id);
 }

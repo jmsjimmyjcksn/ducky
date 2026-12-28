@@ -8,6 +8,7 @@ import { BackButton, StagePill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
+import { lookBackgroundColor } from '@/rewards/catalog';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
 
@@ -30,6 +31,7 @@ export default function InteractScreen() {
   };
   return (
     <PondStage
+      backgroundId={look.background}
       header={
         <View style={{ width: '100%' }}>
           <BackButton onPress={() => router.back()} label="Back to Ducky Companion Home" />
@@ -70,7 +72,7 @@ export default function InteractScreen() {
             borderRadius: 88,
             borderWidth: 3,
             borderColor: palette.border,
-            backgroundColor: palette.cream,
+            backgroundColor: lookBackgroundColor(look.background),
             alignItems: 'center',
             justifyContent: 'center',
             transform: [{ translateY: bounce ? -8 : 0 }],

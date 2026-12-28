@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { FEATHER_PRICE, REWARDS, STARTER_REWARD_IDS, rewardById, unlockLabel } from './catalog.ts';
+import { FEATHER_PRICE, REWARDS, STARTER_REWARD_IDS, lookBackgroundColor, rewardById, unlockLabel } from './catalog.ts';
 import { equipItem, mergeUnlocked, newlyUnlocked, sanitizeLook, starterUnlocked } from './unlock.ts';
 
 test('the closet catalog has 24 to 28 items across five categories', () => {
@@ -29,6 +29,8 @@ test('buying adds the piece, and a bare look stays bare', () => {
   assert.equal(bare.hat, null);
   assert.equal(bare.accessory, null);
   assert.equal(bare.background, 'quiet-white');
+  assert.equal(lookBackgroundColor(bare.background), '#FFFFFF');
+  assert.equal(lookBackgroundColor('missing'), '#FFFFFF');
   let look = equipItem(bare, 'cozy-beanie', owned);
   assert.equal(look.hat, 'cozy-beanie');
   look = equipItem(look, 'cozy-beanie', owned);
