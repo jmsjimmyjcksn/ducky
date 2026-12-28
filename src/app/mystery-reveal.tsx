@@ -57,7 +57,7 @@ export default function MysteryRevealScreen() {
               paddingVertical: 4,
             }}>
             <AppText size={13} weight="label">
-              {waiting ? 'ALREADY OWNED' : rare ? 'RARE' : prize?.kind === 'feathers' ? 'FEATHERS' : 'ROLL'}
+              {waiting ? 'ALREADY OWNED' : rare ? 'RARE' : prize?.kind === 'feathers' || prize?.choice === 'feathers' ? 'FEATHERS' : 'ROLL'}
             </AppText>
           </View>
           <AppText size={24} weight="title" center>
@@ -66,9 +66,11 @@ export default function MysteryRevealScreen() {
           <AppText muted center>
             {waiting
               ? `Keep the extra ${prize?.title}, or take ${MYSTERY_DUPLICATE_FEATHERS} Feathers.`
-              : prize?.rewardId || prize?.decorId
-                ? 'It is yours. Ducky does not put it on until you dress him.'
-                : 'The roll is saved on this phone.'}
+              : prize?.choice === 'feathers'
+                ? 'Those Feathers are saved on this phone.'
+                : prize?.rewardId || prize?.decorId
+                  ? 'It is yours. Ducky does not put it on until you dress him.'
+                  : 'The roll is saved on this phone.'}
           </AppText>
         </StickerCard>
       </View>

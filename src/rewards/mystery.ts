@@ -181,7 +181,7 @@ export function rollMysteryPrize(input: {
 
 export function prizeLabel(prize: MysteryPrize): string {
   if (prize.duplicate && prize.choice === 'feathers') {
-    return `Already owned. ${MYSTERY_DUPLICATE_FEATHERS} Feathers instead.`;
+    return `${MYSTERY_DUPLICATE_FEATHERS} Feathers`;
   }
   if (prize.duplicate && prize.choice === 'stack') {
     return `${prize.title}, stacked`;
