@@ -75,7 +75,7 @@
           }
         ]
       },
-      "buildNumber": "7"
+      "buildNumber": "8"
     },
     "android": {
       "package": "com.ducktin.app",
