@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DuckyLook } from '@/components/DuckyLook';
 import { BackButton, StickerButton, StickerCard } from '@/components/sticker';
 import { AppText } from '@/components/ui';
-import { GROWTH_STAGES, currentGrowthStage } from '@/companion/growth';
+import { GROWTH_STAGES } from '@/companion/growth';
+import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
@@ -14,7 +15,7 @@ export default function GrowthScreen() {
   const look = useLook();
   const palette = usePalette();
   const insets = useSafeAreaInsets();
-  const stage = currentGrowthStage();
+  const stage = useGrowth();
   return (
     <View
       style={{

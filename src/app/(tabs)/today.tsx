@@ -8,9 +8,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DuckyLook } from '@/components/DuckyLook';
 import { PostcardToggle, StickerButton, StickerCard } from '@/components/sticker';
 import { AppText } from '@/components/ui';
-import { currentGrowthStage } from '@/companion/growth';
 import { useData } from '@/data/provider';
 import { dayKey } from '@/game/rules';
+import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
 import { buildMorningReveal, morningGapLine, replyMorningReady, sendReturnCounts } from '@/morning/reveal';
 import { usePalette } from '@/theme/palette';
@@ -20,6 +20,7 @@ export default function TodayScreen() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const look = useLook();
+  const stage = useGrowth();
   const { repo, snapshot } = useData();
   const [now] = useState(() => Date.now());
   const [starter, setStarter] = useState<string | null>(null);
@@ -99,7 +100,7 @@ export default function TodayScreen() {
     return shell(
       <>
         <View style={{ alignItems: 'center' }}>
-          <DuckyLook look={look} size={160} stage={currentGrowthStage()} />
+          <DuckyLook look={look} size={160} stage={stage} />
         </View>
         <StickerCard>
           <AppText size={24} weight="title">
@@ -168,7 +169,7 @@ export default function TodayScreen() {
             alignItems: 'center',
             justifyContent: 'center',
           }}>
-          <DuckyLook look={look} size={148} stage={currentGrowthStage()} />
+          <DuckyLook look={look} size={148} stage={stage} />
         </View>
       </Pressable>
       <StickerCard>

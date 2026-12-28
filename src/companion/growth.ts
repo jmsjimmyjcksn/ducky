@@ -32,12 +32,20 @@ export function clampGrowthStage(stage: number | null | undefined): GrowthStage 
 }
 
 /**
- * Growth does not advance in this build. Thresholds are unset, so the
- * stored stage is ignored except as a future hook.
+ * The stored stage is the source of truth. Thresholds are unset, so the
+ * stage does not advance on its own. Missing or invalid storage stays
+ * at the Young Ducky placeholder.
  */
-export function currentGrowthStage(_stored?: number | null): GrowthStage {
-  void _stored;
-  return PLACEHOLDER_GROWTH_STAGE;
+export function currentGrowthStage(stored?: number | null): GrowthStage {
+  if (stored == null) {
+    return PLACEHOLDER_GROWTH_STAGE;
+  }
+  return clampGrowthStage(stored);
+}
+
+/** Growth stays put until Jimmy sets the quest and postcard counts. */
+export function nextGrowthStage(stored: number | null | undefined): GrowthStage {
+  return currentGrowthStage(stored);
 }
 
 export function nextWorldChange(stage: GrowthStage): string {

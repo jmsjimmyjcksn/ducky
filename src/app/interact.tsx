@@ -6,7 +6,7 @@ import { DuckyLook } from '@/components/DuckyLook';
 import { PondStage } from '@/components/PondStage';
 import { BackButton, StagePill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
-import { currentGrowthStage } from '@/companion/growth';
+import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
@@ -22,7 +22,7 @@ export default function InteractScreen() {
   const palette = usePalette();
   const [line, setLine] = useState<string>(lines.pat);
   const [bounce, setBounce] = useState(false);
-  const stage = currentGrowthStage();
+  const stage = useGrowth();
   const act = (key: keyof typeof lines) => {
     setLine(lines[key]);
     setBounce(true);

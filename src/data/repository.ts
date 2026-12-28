@@ -8,6 +8,9 @@ import type { EntitlementStore, PurchaseResult } from '@/purchases/types';
 import { dedupeQuests, mergeLore, type LoreFact, type QuestIdea } from '@/debrief/capture';
 import { funConfig } from '@/fun/config';
 import { boostedAmount, chestReady, CHEST_FEATHERS, decorCost, magnetActive, magnetUntil, noteQuestToday, POND_DECOR, trySpendFeathers } from '@/fun/rules';
+import { morningSendAlreadyCounted, postcardStatusAfterSave, requirePersonId, requireThought } from '@/data/backend';
+import { nextGrowthStage } from '@/companion/growth';
+import { openMysteryBox } from '@/rewards/mystery';
 import { DEFAULT_LOOK, type EquippedLook, type RewardItem } from '@/rewards/catalog';
 import { equipItem, mergeUnlocked, newlyUnlocked, sanitizeLook, starterUnlocked } from '@/rewards/unlock';
 import { applyStreakWithShields, isPlusPlan, monthlyPlusDrop, plusFeatherAward, refillPlusShields } from '@/plus/perks';
@@ -1062,24 +1065,33 @@ export class Repository {
     };
   }
 
+  private async requireExistingPerson(personId: string) {
+    const person = await this.getPerson(personId);
+    return requirePersonId(personId, Boolean(person));
+  }
+
   async holdMorningPerson(personId: string, day: string) {
-    await this.db.runAsync('UPDATE redesign SET morning_person_id = ?, morning_day = ? WHERE id = 1', personId, day);
+    const id = await this.requireExistingPerson(personId);
+    await this.db.runAsync('UPDATE redesign SET morning_person_id = ?, morning_day = ? WHERE id = 1', id, day);
   }
 
   async markSendOpened(personId: string) {
+    const id = await this.requireExistingPerson(personId);
     await this.db.runAsync(
       'UPDATE redesign SET send_person_id = ?, send_started_at = ?, send_via_app = 1 WHERE id = 1',
-      personId,
+      id,
       new Date().toISOString(),
     );
   }
 
   async completeMorningSend(personId: string) {
+    const id = await this.requireExistingPerson(personId);
     const today = dayKey(new Date());
     const state = await this.getRedesign();
-    if (state.sendCompletedDay === today && state.sendPersonId === personId) {
+    if (morningSendAlreadyCounted({ personId: id, today, sendPersonId: state.sendPersonId, sendCompletedDay: state.sendCompletedDay })) {
       return null;
     }
+    personId = id;
     await this.noteContact(personId);
     await this.touchStreak();
     const award = await this.awardBase(featherAwards.quest);
@@ -1093,15 +1105,13 @@ export class Repository {
   }
 
   async saveThought(personId: string, text: string) {
-    const trimmed = text.trim();
-    if (!trimmed) {
-      return;
-    }
+    const id = await this.requireExistingPerson(personId);
+    const trimmed = requireThought(text);
     await this.db.runAsync(
       `INSERT INTO memories (id, duckytin_id, kind, title, detail, source, about_date, created_at)
        VALUES (?, ?, 'note', ?, ?, 'thought', NULL, ?)`,
       createId(),
-      personId,
+      id,
       trimmed.slice(0, 80),
       trimmed,
       new Date().toISOString(),
@@ -1109,17 +1119,35 @@ export class Repository {
   }
 
   async savePostcard(personId: string, note: string, stage: number) {
+    const person = await this.requireExistingPerson(personId);
     const id = createId();
+    const safeStage = nextGrowthStage(stage);
     await this.db.runAsync(
       `INSERT INTO postcards (id, duckytin_id, note, stage, status, created_at)
-       VALUES (?, ?, ?, ?, 'sent', ?)`,
+       VALUES (?, ?, ?, ?, ?, ?)`,
       id,
-      personId,
+      person,
       note.trim(),
-      stage,
+      safeStage,
+      postcardStatusAfterSave(),
       new Date().toISOString(),
     );
     return id;
+  }
+
+  async setGrowthStage(stage: number) {
+    const state = await this.getRedesign();
+    const next = nextGrowthStage(state.growthStage);
+    if (stage !== next) {
+      return next;
+    }
+    await this.db.runAsync('UPDATE redesign SET growth_stage = ? WHERE id = 1', next);
+    return next;
+  }
+
+  async openMysteryBox() {
+    const profile = await this.getProfile();
+    return openMysteryBox(profile.feathers);
   }
 
   async listPostcards() {

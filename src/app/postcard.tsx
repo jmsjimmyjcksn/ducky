@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
-import { currentGrowthStage } from '@/companion/growth';
 import { useData } from '@/data/provider';
+import { useGrowth } from '@/hooks/useGrowth';
 import { postcardShareText } from '@/postcard/share';
 import { usePalette } from '@/theme/palette';
 import { fonts, stickerShadow } from '@/theme/tokens';
@@ -17,6 +17,7 @@ export default function PostcardScreen() {
   const { personId, note: initialNote } = useLocalSearchParams<{ personId?: string; note?: string }>();
   const { repo, refresh, snapshot } = useData();
   const person = snapshot.people.find((item) => item.id === personId) ?? snapshot.people[0];
+  const stage = useGrowth();
   const [note, setNote] = useState(initialNote ?? '');
   return (
     <View
@@ -76,7 +77,7 @@ export default function PostcardScreen() {
             router.replace('/(tabs)/today');
             return;
           }
-          void repo.savePostcard(person.id, note, currentGrowthStage()).then(async () => {
+          void repo.savePostcard(person.id, note, stage).then(async () => {
             refresh();
             await Share.share({ message: postcardShareText(note, person.name) });
             router.replace({ pathname: '/postcard-sent', params: { personId: person.id } });

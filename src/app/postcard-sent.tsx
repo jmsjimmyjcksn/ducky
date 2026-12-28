@@ -4,8 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
-import { currentGrowthStage } from '@/companion/growth';
 import { useData } from '@/data/provider';
+import { useGrowth } from '@/hooks/useGrowth';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
 
@@ -15,7 +15,7 @@ export default function PostcardSentScreen() {
   const { personId } = useLocalSearchParams<{ personId?: string }>();
   const { snapshot } = useData();
   const person = snapshot.people.find((item) => item.id === personId);
-  const stage = currentGrowthStage();
+  const stage = useGrowth();
   return (
     <View
       style={{

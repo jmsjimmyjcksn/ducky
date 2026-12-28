@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton, FeatherPill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
-import { MYSTERY_BOX_COST } from '@/rewards/mystery';
+import { MYSTERY_BOX_COST, openMysteryBox } from '@/rewards/mystery';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
 
@@ -65,7 +65,13 @@ export default function MysteryScreen() {
           </AppText>
         </View>
         <View style={{ width: '100%' }}>
-          <StickerButton label={costLabel} onPress={() => undefined} disabled />
+          <StickerButton
+            label={costLabel}
+            disabled
+            onPress={() => {
+              openMysteryBox(snapshot.profile.feathers);
+            }}
+          />
         </View>
         <AppText size={13} muted center>
           Cost and odds are not set yet, so this box does not open and does not spend Feathers.

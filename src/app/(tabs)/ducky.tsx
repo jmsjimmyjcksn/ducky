@@ -6,9 +6,9 @@ import { DuckyLook } from '@/components/DuckyLook';
 import { PondStage } from '@/components/PondStage';
 import { StagePill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
-import { currentGrowthStage } from '@/companion/growth';
 import { useData } from '@/data/provider';
 import { contactLabel } from '@/game/rules';
+import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
 import { usePalette } from '@/theme/palette';
 
@@ -18,7 +18,7 @@ export default function DuckyScreen() {
   const { snapshot } = useData();
   const [now] = useState(() => Date.now());
   const quiet = snapshot.people.some((person) => contactLabel(person.lastContactAt, now).drifting);
-  const stage = currentGrowthStage();
+  const stage = useGrowth();
   return (
     <PondStage
       kind={quiet ? 'lonely' : 'spring'}
