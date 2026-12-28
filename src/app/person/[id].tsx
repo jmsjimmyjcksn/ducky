@@ -11,6 +11,7 @@ import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
 import { useLook } from '@/hooks/useLook';
 import { reachOutAgeLine } from '@/game/rules';
+import { beginMessagingHandoff } from '@/morning/handoff';
 import { starterMessage } from '@/morning/reveal';
 import { usePalette } from '@/theme/palette';
 
@@ -127,12 +128,12 @@ export default function PersonView() {
             label="Send a hi"
             onPress={() => {
               void repo.markSendOpened(person.id).then(async () => {
+                beginMessagingHandoff(person.id);
                 try {
                   await Linking.openURL(`sms:?body=${encodeURIComponent(starter)}`);
                 } catch {
-                  // Web and simulators may not open Messages. The after-send ask still runs.
+                  // Messages did not open, so stay on this page.
                 }
-                router.push({ pathname: '/after-send', params: { personId: person.id, tier: '2' } });
               });
             }}
           />

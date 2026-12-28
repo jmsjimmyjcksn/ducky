@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { type ReactNode } from 'react';
-import { AppState, Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 
 import { KEYBOARD_DONE_ID } from '@/components/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,7 +16,8 @@ import { useData } from '@/data/provider';
 import { dayKey } from '@/game/rules';
 import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
-import { buildMorningReveal, morningGapLine, quietMorningPeople, replyMorningReady, sendReturnCounts } from '@/morning/reveal';
+import { beginMessagingHandoff } from '@/morning/handoff';
+import { buildMorningReveal, morningGapLine, quietMorningPeople, replyMorningReady } from '@/morning/reveal';
 import { usePalette } from '@/theme/palette';
 import { fonts } from '@/theme/tokens';
 
@@ -31,7 +32,6 @@ export default function TodayScreen() {
   const [postcardInstead, setPostcardInstead] = useState(false);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [reply, setReply] = useState<{ personId: string | null; note: string | null }>({ personId: null, note: null });
-  const [pendingSend, setPendingSend] = useState<{ personId: string; startedAt: string | null } | null>(null);
   const today = dayKey(new Date(now));
 
   useEffect(() => {
@@ -41,9 +41,6 @@ export default function TodayScreen() {
         return;
       }
       setReply({ personId: state.replyPersonId, note: state.replyNote });
-      if (state.sendViaApp && state.sendPersonId) {
-        setPendingSend({ personId: state.sendPersonId, startedAt: state.sendStartedAt });
-      }
     });
     return () => {
       live = false;
@@ -92,18 +89,6 @@ export default function TodayScreen() {
         }}
       />
     ) : null;
-
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (status) => {
-      if (status !== 'active' || !pendingSend) {
-        return;
-      }
-      if (sendReturnCounts(pendingSend.startedAt, Date.now())) {
-        router.push({ pathname: '/after-send', params: { personId: pendingSend.personId, tier: '2' } });
-      }
-    });
-    return () => sub.remove();
-  }, [pendingSend]);
 
   const shell = (children: ReactNode) => (
     <View
@@ -194,14 +179,13 @@ export default function TodayScreen() {
     }
     const body = draft.trim() || reveal.starter;
     void repo.markSendOpened(reveal.person.id).then(async () => {
+      beginMessagingHandoff(reveal.person.id);
       const url = `sms:?body=${encodeURIComponent(body)}`;
       try {
         await Linking.openURL(url);
       } catch {
-        router.push({ pathname: '/after-send', params: { personId: reveal.person.id, tier: '1' } });
-        return;
+        // Messages did not open, so stay on this page.
       }
-      router.push({ pathname: '/after-send', params: { personId: reveal.person.id, tier: '2' } });
     });
   };
 

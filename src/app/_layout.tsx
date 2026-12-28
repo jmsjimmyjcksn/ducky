@@ -2,7 +2,8 @@ import { FragmentMono_400Regular } from '@expo-google-fonts/fragment-mono/400Reg
 import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
 import { VarelaRound_400Regular } from '@expo-google-fonts/varela-round/400Regular';
 import { useFonts } from 'expo-font';
-import { DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { DefaultTheme, router, Stack, ThemeProvider, type Theme } from 'expo-router';
+import { AppState } from 'react-native';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -11,6 +12,7 @@ import { useEffect } from 'react';
 import { HomeButton } from '@/components/HomeButton';
 import { KeyboardDoneBar } from '@/components/keyboard';
 import { DataProvider } from '@/data/provider';
+import { noteMessagingAppState, takeMessagingReturn } from '@/morning/handoff';
 import { useNoteTaps } from '@/notify/listen';
 import { PaletteRoot, usePalette } from '@/theme/palette';
 import { colors } from '@/theme/tokens';
@@ -21,6 +23,23 @@ SplashScreen.preventAutoHideAsync();
 function Bar() {
   useNoteTaps();
   return <StatusBar style="dark" />;
+}
+
+function MessagingReturn() {
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (status) => {
+      noteMessagingAppState(status);
+      if (status !== 'active') {
+        return;
+      }
+      const personId = takeMessagingReturn();
+      if (personId) {
+        router.push({ pathname: '/after-send', params: { personId, tier: '2' } });
+      }
+    });
+    return () => sub.remove();
+  }, []);
+  return null;
 }
 
 function ThemedApp() {
@@ -45,6 +64,7 @@ function ThemedApp() {
     <ThemeProvider value={theme}>
       <DataProvider>
         <Bar />
+        <MessagingReturn />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }} />
         <HomeButton />
         <KeyboardDoneBar />
