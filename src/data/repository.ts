@@ -204,6 +204,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   await ensureColumn(db, 'fun', 'mystery_quest_day', 'ALTER TABLE fun ADD COLUMN mystery_quest_day TEXT');
   await ensureColumn(db, 'fun', 'mystery_prize', 'ALTER TABLE fun ADD COLUMN mystery_prize TEXT');
   await ensureColumn(db, 'fun', 'reward_stacks', "ALTER TABLE fun ADD COLUMN reward_stacks TEXT NOT NULL DEFAULT '{}'");
+  await ensureColumn(db, 'fun', 'mystery_dry', 'ALTER TABLE fun ADD COLUMN mystery_dry INTEGER NOT NULL DEFAULT 0');
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS draft (
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -1169,13 +1170,22 @@ export class Repository {
       mystery_debrief_day: string | null;
       mystery_quest_day: string | null;
       mystery_prize: string | null;
-    }>('SELECT mystery_day, mystery_used, mystery_bonus, mystery_debrief_day, mystery_quest_day, mystery_prize FROM fun WHERE id = 1');
+      mystery_dry: number | null;
+    }>('SELECT mystery_day, mystery_used, mystery_bonus, mystery_debrief_day, mystery_quest_day, mystery_prize, mystery_dry FROM fun WHERE id = 1');
     if (row?.mystery_day !== day) {
       await this.db.runAsync(
         'UPDATE fun SET mystery_day = ?, mystery_used = 0, mystery_bonus = 0, mystery_debrief_day = NULL, mystery_quest_day = NULL WHERE id = 1',
         day,
       );
-      return { day, used: 0, bonus: 0, debriefDay: null as string | null, questDay: null as string | null, prize: null as MysteryPrize | null };
+      return {
+        day,
+        used: 0,
+        bonus: 0,
+        debriefDay: null as string | null,
+        questDay: null as string | null,
+        prize: null as MysteryPrize | null,
+        dry: row?.mystery_dry ?? 0,
+      };
     }
     let prize: MysteryPrize | null = null;
     if (row.mystery_prize) {
@@ -1192,6 +1202,7 @@ export class Repository {
       debriefDay: row.mystery_debrief_day,
       questDay: row.mystery_quest_day,
       prize,
+      dry: row.mystery_dry ?? 0,
     };
   }
 
@@ -1234,6 +1245,7 @@ export class Repository {
       ownedRewards: fun.unlockedRewards,
       ownedDecor: fun.ownedDecor,
       isPlus: isPlusPlan(profile.plan),
+      dry: state.dry,
     });
     await this.db.runAsync('UPDATE profile SET feathers = ? WHERE id = 1', spent.feathers);
     if (prize.rewardId && !prize.duplicate) {
@@ -1251,9 +1263,10 @@ export class Repository {
       await this.saveFeathers(awardFeathers(latest.feathers, prize.feathers));
     }
     await this.db.runAsync(
-      'UPDATE fun SET mystery_used = ?, mystery_prize = ? WHERE id = 1',
+      'UPDATE fun SET mystery_used = ?, mystery_prize = ?, mystery_dry = ? WHERE id = 1',
       state.used + 1,
       JSON.stringify(prize),
+      prize.kind === 'rare' ? 0 : state.dry + 1,
     );
     const after = await this.getProfile();
     return {

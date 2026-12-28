@@ -21,7 +21,7 @@ export default function MysteryScreen() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const { repo, refresh, snapshot } = useData();
-  const [opens, setOpens] = useState(3);
+  const [opens, setOpens] = useState(1);
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -102,7 +102,7 @@ export default function MysteryScreen() {
           </AppText>
         ) : (
           <AppText size={13} muted center>
-            A random roll. Outfit, pond, feathers, or something rare.
+            One open a day. Outfit, pond, feathers, or something rare.
           </AppText>
         )}
       </View>

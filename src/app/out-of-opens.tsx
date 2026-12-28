@@ -69,7 +69,7 @@ export default function OutOfOpensScreen() {
           backgroundColor: palette.creamSoft,
           padding: 16,
         }}>
-        <AppText muted>Fresh opens tomorrow at 9 AM</AppText>
+        <AppText muted>A fresh open tomorrow at 9 AM</AppText>
       </View>
       <View
         style={{

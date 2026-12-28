@@ -5,19 +5,21 @@ import {
   MYSTERY_BOX_COST,
   MYSTERY_BOX_ODDS,
   MYSTERY_DAILY_OPENS,
+  MYSTERY_RARE_FEATHERS,
+  MYSTERY_RARE_PITY,
   mysteryDayKey,
   opensLeft,
   pickMysteryKind,
   rollMysteryPrize,
 } from './mystery.ts';
 
-test('the mystery box is a 50 Feather roll with three daily opens', () => {
+test('the mystery box is a 50 Feather roll with one daily open', () => {
   assert.equal(MYSTERY_BOX_COST, 50);
-  assert.equal(MYSTERY_DAILY_OPENS, 3);
-  assert.deepEqual(MYSTERY_BOX_ODDS, { outfit: 40, pond: 30, feathers: 20, rare: 10 });
-  assert.equal(opensLeft(0, 0), 3);
-  assert.equal(opensLeft(3, 0), 0);
-  assert.equal(opensLeft(3, 1), 1);
+  assert.equal(MYSTERY_DAILY_OPENS, 1);
+  assert.deepEqual(MYSTERY_BOX_ODDS, { outfit: 46, pond: 28, feathers: 18, rare: 8 });
+  assert.equal(opensLeft(0, 0), 1);
+  assert.equal(opensLeft(1, 0), 0);
+  assert.equal(opensLeft(1, 1), 1);
 });
 
 test('the mystery day turns over at 9 AM', () => {
@@ -25,12 +27,12 @@ test('the mystery day turns over at 9 AM', () => {
   assert.equal(mysteryDayKey(new Date('2026-12-28T09:00:00')), '2026-12-28');
 });
 
-test('the roll is weighted toward outfit and pond, with rare uncommon', () => {
+test('the daily roll is weighted toward a keepable outfit or pond piece', () => {
   assert.equal(pickMysteryKind(0), 'outfit');
-  assert.equal(pickMysteryKind(0.39), 'outfit');
-  assert.equal(pickMysteryKind(0.4), 'pond');
-  assert.equal(pickMysteryKind(0.7), 'feathers');
-  assert.equal(pickMysteryKind(0.9), 'rare');
+  assert.equal(pickMysteryKind(0.45), 'outfit');
+  assert.equal(pickMysteryKind(0.46), 'pond');
+  assert.equal(pickMysteryKind(0.74), 'feathers');
+  assert.equal(pickMysteryKind(0.92), 'rare');
   assert.equal(pickMysteryKind(0.99), 'rare');
 });
 
@@ -61,4 +63,26 @@ test('a fresh outfit roll grants an unowned common wearable', () => {
   assert.equal(prize.duplicate, false);
   assert.ok(prize.rewardId);
   assert.equal(prize.feathers, 0);
+});
+
+test('a free rare roll pays a feather jackpot, and pity forces that rare', () => {
+  const rolled = rollMysteryPrize({
+    kindRoll: 0.99,
+    itemRoll: 0,
+    ownedRewards: [],
+    ownedDecor: [],
+    isPlus: false,
+  });
+  assert.equal(rolled.kind, 'rare');
+  assert.equal(rolled.feathers, MYSTERY_RARE_FEATHERS);
+  const pity = rollMysteryPrize({
+    kindRoll: 0,
+    itemRoll: 0,
+    ownedRewards: [],
+    ownedDecor: [],
+    isPlus: false,
+    dry: MYSTERY_RARE_PITY - 1,
+  });
+  assert.equal(pity.kind, 'rare');
+  assert.equal(pity.feathers, MYSTERY_RARE_FEATHERS);
 });

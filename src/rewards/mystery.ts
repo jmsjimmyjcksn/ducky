@@ -4,22 +4,25 @@ import { REWARDS, rewardById, type RewardItem } from './catalog';
 
 /**
  * Mystery box roll.
- * Cost and daily opens follow the Dec 28 mockups: 50 Feathers, 3 opens,
- * refresh at 9 AM. Odds are a weighted random roll, not an even split.
- * A won wearable or pond item is owned and is not auto-worn.
+ * One open a day, 50 Feathers, refresh at 9 AM.
+ * Odds favor a keepable outfit or pond piece most days, with feathers as a
+ * consolation and rare as a chase. After 9 opens without a rare, the next
+ * open is rare. A won wearable or pond item is owned and is not auto-worn.
  * Paid reloads stay out of this build.
  */
 export const MYSTERY_BOX_COST = 50;
-export const MYSTERY_DAILY_OPENS = 3;
+export const MYSTERY_DAILY_OPENS = 1;
 export const MYSTERY_REFRESH_HOUR = 9;
 export const MYSTERY_FEATHER_BUNDLE = 20;
 export const MYSTERY_DUPLICATE_FEATHERS = 15;
+export const MYSTERY_RARE_FEATHERS = 80;
+export const MYSTERY_RARE_PITY = 10;
 
 export const MYSTERY_BOX_ODDS = {
-  outfit: 40,
-  pond: 30,
-  feathers: 20,
-  rare: 10,
+  outfit: 46,
+  pond: 28,
+  feathers: 18,
+  rare: 8,
 } as const;
 
 export type MysteryKind = keyof typeof MYSTERY_BOX_ODDS;
@@ -96,6 +99,19 @@ function featherPrize(duplicate: boolean): MysteryPrize {
   };
 }
 
+function rareJackpot(): MysteryPrize {
+  return {
+    kind: 'rare',
+    title: `${MYSTERY_RARE_FEATHERS} Feathers`,
+    rarity: 'Rare',
+    rewardId: null,
+    decorId: null,
+    feathers: MYSTERY_RARE_FEATHERS,
+    duplicate: false,
+    choice: null,
+  };
+}
+
 function duplicateOutfit(item: RewardItem, kind: MysteryKind): MysteryPrize {
   return {
     kind,
@@ -115,8 +131,9 @@ export function rollMysteryPrize(input: {
   ownedRewards: string[];
   ownedDecor: string[];
   isPlus: boolean;
+  dry?: number;
 }): MysteryPrize {
-  const kind = pickMysteryKind(input.kindRoll);
+  const kind = (input.dry ?? 0) >= MYSTERY_RARE_PITY - 1 ? 'rare' : pickMysteryKind(input.kindRoll);
   if (kind === 'feathers') {
     return featherPrize(false);
   }
@@ -161,7 +178,7 @@ export function rollMysteryPrize(input: {
   }
   const pool = kind === 'rare' ? rarePool(input.isPlus) : outfitPool(input.isPlus);
   if (pool.length === 0) {
-    return featherPrize(false);
+    return kind === 'rare' ? rareJackpot() : featherPrize(false);
   }
   const item = pool[pickIndex(pool.length, input.itemRoll)]!;
   if (input.ownedRewards.includes(item.id)) {
