@@ -1,6 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { KEYBOARD_DONE_ID } from '@/components/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { strings } from '@/content/strings';
@@ -65,6 +67,9 @@ export function Screen({
     <View style={{ flex: 1, backgroundColor: palette.background }}>
       <ScrollView
         style={{ flex: 1 }}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        onScrollBeginDrag={() => Keyboard.dismiss()}
         contentContainerStyle={{
           paddingHorizontal: space.screen,
           paddingTop: insets.top + 16,
@@ -255,6 +260,10 @@ export function Field({ value, onChangeText, placeholder }: { value: string; onC
       onChangeText={onChangeText}
       placeholder={placeholder}
       placeholderTextColor={palette.textSecondary}
+      inputAccessoryViewID={Platform.OS === 'ios' ? KEYBOARD_DONE_ID : undefined}
+      returnKeyType="done"
+      blurOnSubmit
+      onSubmitEditing={() => Keyboard.dismiss()}
       style={{
         minHeight: 52,
         borderRadius: radius.lg,

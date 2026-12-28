@@ -171,6 +171,37 @@ export function sortQuestsByEase<T extends { energyMinutes: number; createdAt: s
   });
 }
 
+/** Whole days since the last recorded reach-out. Null when none is stored. */
+export function daysSinceReachOut(lastContactAt: string | null, now: number): number | null {
+  if (!lastContactAt) {
+    return null;
+  }
+  const stamp = Date.parse(lastContactAt);
+  if (!Number.isFinite(stamp)) {
+    return null;
+  }
+  return Math.max(0, Math.floor((now - stamp) / 86_400_000));
+}
+
+/** Warm count of time since the user last reached out. This is activity, not a score of the person. */
+export function reachOutAgeLine(lastContactAt: string | null, now: number): string {
+  const days = daysSinceReachOut(lastContactAt, now);
+  if (days === null) {
+    return 'No reach-out recorded yet';
+  }
+  if (days === 0) {
+    return 'Reached out today';
+  }
+  if (days === 1) {
+    return '1 day since you reached out';
+  }
+  if (days < 14) {
+    return `${days} days since you reached out`;
+  }
+  const weeks = Math.floor(days / 7);
+  return weeks === 1 ? `1 week since you reached out · ${days} days` : `${weeks} weeks since you reached out · ${days} days`;
+}
+
 export function contactLabel(lastContactAt: string | null, now: number): { label: string; drifting: boolean } {
   if (!lastContactAt) {
     return { label: 'New', drifting: false };

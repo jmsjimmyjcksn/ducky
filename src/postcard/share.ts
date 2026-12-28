@@ -1,6 +1,6 @@
 /**
- * Postcard hosting is undecided. This build keeps the note on the phone and
- * can hand the text to the system share sheet. It does not invent a URL.
+ * Postcard hosting is undecided. The draft carries the rendered postcard image
+ * into Messages or the share sheet. It does not invent a URL.
  */
 export const POSTCARD_LINK_HOST = null;
 

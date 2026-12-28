@@ -6,6 +6,7 @@ import {
   awardFeathers,
   canAddDuckytin,
   contactLabel,
+  reachOutAgeLine,
   featherAwards,
   heartsForQuests,
   levelForFeathers,
@@ -111,4 +112,13 @@ test('drifting is a soft state after 14 quiet days, never a penalty number', () 
   assert.equal(contactLabel('2026-12-14T12:00:00Z', now).label, 'Warm & fresh');
   assert.equal(contactLabel('2026-12-10T12:00:00Z', now).label, 'Cozy');
   assert.equal(contactLabel('2026-11-01T12:00:00Z', now).drifting, true);
+});
+
+test('reach-out age counts days and weeks without scoring the person', () => {
+  const now = Date.parse('2026-12-28T12:00:00Z');
+  assert.equal(reachOutAgeLine(null, now), 'No reach-out recorded yet');
+  assert.equal(reachOutAgeLine('2026-12-28T08:00:00Z', now), 'Reached out today');
+  assert.equal(reachOutAgeLine('2026-12-27T12:00:00Z', now), '1 day since you reached out');
+  assert.equal(reachOutAgeLine('2026-12-20T12:00:00Z', now), '8 days since you reached out');
+  assert.equal(reachOutAgeLine('2026-12-07T12:00:00Z', now), '3 weeks since you reached out · 21 days');
 });

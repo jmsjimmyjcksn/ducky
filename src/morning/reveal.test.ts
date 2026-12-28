@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   buildMorningReveal,
   pickMorningPerson,
+  quietMorningPeople,
   replyMorningReady,
   sendReturnCounts,
   starterMessage,
@@ -13,6 +14,16 @@ import {
 const sam = { id: 'sam', name: 'Sam Lee', lastContactAt: '2026-12-01T00:00:00.000Z', createdAt: '2026-11-01T00:00:00.000Z' };
 const riley = { id: 'riley', name: 'Riley', lastContactAt: '2026-12-20T00:00:00.000Z', createdAt: '2026-11-02T00:00:00.000Z' };
 const never = { id: 'never', name: 'Mom', lastContactAt: null, createdAt: '2026-12-10T00:00:00.000Z' };
+
+test('morning offers the quiet people before locking onto one name', () => {
+  const now = Date.parse('2026-12-28T09:00:00.000Z');
+  const recent = { id: 'june', name: 'June', lastContactAt: '2026-12-27T00:00:00.000Z', createdAt: '2026-11-03T00:00:00.000Z' };
+  const quiet = quietMorningPeople([sam, riley, never, recent], now);
+  assert.deepEqual(
+    quiet.map((person) => person.id),
+    ['never', 'sam', 'riley'],
+  );
+});
 
 test('morning reveal picks one person, the one gone longest', () => {
   assert.equal(pickMorningPerson([sam, riley, never])?.id, 'never');

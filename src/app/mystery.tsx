@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Animated, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BackButton, FeatherPill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
 import { MYSTERY_BOX_COST } from '@/rewards/mystery';
+import { useReduceMotion } from '@/motion/useMotion';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
 
@@ -23,6 +24,26 @@ export default function MysteryScreen() {
   const { repo, refresh, snapshot } = useData();
   const [opens, setOpens] = useState(1);
   const [note, setNote] = useState<string | null>(null);
+  const [opening, setOpening] = useState(false);
+  const reduce = useReduceMotion();
+  const [shake] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    if (reduce) {
+      shake.setValue(0);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(shake, { toValue: 1, duration: 140, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: -1, duration: 140, useNativeDriver: true }),
+        Animated.timing(shake, { toValue: 0, duration: 140, useNativeDriver: true }),
+        Animated.delay(900),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduce, shake]);
   useEffect(() => {
     let live = true;
     void repo.getMystery().then((state) => {
@@ -36,8 +57,23 @@ export default function MysteryScreen() {
   }, [repo, snapshot.profile.feathers]);
 
   const open = () => {
-    void repo.openMysteryBox().then((result) => {
+    if (opening) {
+      return;
+    }
+    setOpening(true);
+    const burst = reduce
+      ? Promise.resolve()
+      : new Promise<void>((resolve) => {
+          Animated.sequence([
+            Animated.timing(shake, { toValue: 1, duration: 70, useNativeDriver: true }),
+            Animated.timing(shake, { toValue: -1, duration: 70, useNativeDriver: true }),
+            Animated.timing(shake, { toValue: 1, duration: 70, useNativeDriver: true }),
+            Animated.timing(shake, { toValue: 0, duration: 70, useNativeDriver: true }),
+          ]).start(() => resolve());
+        });
+    void burst.then(() => repo.openMysteryBox()).then((result) => {
       refresh();
+      setOpening(false);
       if (!result.ok && result.reason === 'out-of-opens') {
         router.push('/out-of-opens');
         return;
@@ -64,7 +100,7 @@ export default function MysteryScreen() {
         <FeatherPill amount={snapshot.profile.feathers} />
       </View>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-        <View
+        <Animated.View
           style={{
             width: 192,
             height: 192,
@@ -72,11 +108,20 @@ export default function MysteryScreen() {
             backgroundColor: palette.yellowSoft,
             alignItems: 'center',
             justifyContent: 'center',
+            transform: [
+              {
+                rotate: shake.interpolate({
+                  inputRange: [-1, 1],
+                  outputRange: ['-8deg', '8deg'],
+                }),
+              },
+              { scale: opening ? 1.06 : 1 },
+            ],
           }}>
           <AppText size={72} center>
             🎁
           </AppText>
-        </View>
+        </Animated.View>
         <AppText size={28} weight="title" center>
           Ducky&apos;s Mystery Box
         </AppText>
@@ -94,7 +139,7 @@ export default function MysteryScreen() {
           </AppText>
         </View>
         <View style={{ width: '100%' }}>
-          <StickerButton label={`Open — ${MYSTERY_BOX_COST} feathers`} onPress={open} />
+          <StickerButton label={opening ? 'Opening…' : `Open — ${MYSTERY_BOX_COST} feathers`} onPress={open} disabled={opening} />
         </View>
         {note ? (
           <AppText size={13} muted center>

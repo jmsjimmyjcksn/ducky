@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { applyRecognitionResult } from './transcript.ts';
+import { applyRecognitionResult, joinSessionTranscript } from './transcript.ts';
 
 test('an interim hypothesis replaces the previous guess', () => {
   assert.equal(applyRecognitionResult('', 'hel', false), 'hel');
@@ -19,4 +19,10 @@ test('a new final segment is appended', () => {
 
 test('blank results do not erase what was heard', () => {
   assert.equal(applyRecognitionResult('hello', '   ', true), 'hello');
+});
+
+test('a restarted iPhone session keeps the earlier words', () => {
+  assert.equal(applyRecognitionResult('Maya started karate', 'Ask how', false), 'Maya started karate Ask how');
+  assert.equal(joinSessionTranscript('Maya started karate', 'Ask how it is going'), 'Maya started karate Ask how it is going');
+  assert.equal(joinSessionTranscript('Maya started karate', 'Maya started karate today'), 'Maya started karate today');
 });

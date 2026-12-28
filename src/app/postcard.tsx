@@ -1,13 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Image, Share, TextInput, View } from 'react-native';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Image, Keyboard, Platform, TextInput, View } from 'react-native';
+import { captureRef } from 'react-native-view-shot';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KEYBOARD_DONE_ID } from '@/components/keyboard';
 import { BackButton, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
 import { useGrowth } from '@/hooks/useGrowth';
-import { postcardShareText } from '@/postcard/share';
+import { sharePostcardDraft } from '@/postcard/draft';
 import { usePalette } from '@/theme/palette';
 import { fonts, stickerShadow } from '@/theme/tokens';
 
@@ -19,6 +21,8 @@ export default function PostcardScreen() {
   const person = snapshot.people.find((item) => item.id === personId) ?? snapshot.people[0];
   const stage = useGrowth();
   const [note, setNote] = useState(initialNote ?? '');
+  const [shareNote, setShareNote] = useState<string | null>(null);
+  const cardRef = useRef<ComponentRef<typeof View>>(null);
   return (
     <View
       style={{
@@ -33,7 +37,7 @@ export default function PostcardScreen() {
         <AppText size={20} weight="title" center>
           Write the back.
         </AppText>
-        <View style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: 24, overflow: 'hidden', boxShadow: stickerShadow.card }}>
+        <View ref={cardRef} collapsable={false} style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: 24, overflow: 'hidden', boxShadow: stickerShadow.card }}>
           <Image
             accessibilityLabel="Postcard back with message lines, Ducky stamp, and footprints"
             source={require('@/assets/redesign/postcards/back.webp')}
@@ -45,6 +49,7 @@ export default function PostcardScreen() {
                 value={note}
                 onChangeText={setNote}
                 multiline
+                inputAccessoryViewID={Platform.OS === 'ios' ? KEYBOARD_DONE_ID : undefined}
                 placeholder="A few kind words…"
                 placeholderTextColor={palette.textSubtle}
                 style={{
@@ -67,8 +72,13 @@ export default function PostcardScreen() {
           </View>
         </View>
         <AppText size={13} muted center>
-          A friend link is not hosted yet. This keeps the postcard on this phone and can share the note as text.
+          A friend link is not hosted yet. Send puts the postcard picture into the message draft.
         </AppText>
+        {shareNote ? (
+          <AppText size={13} muted center>
+            {shareNote}
+          </AppText>
+        ) : null}
       </View>
       <StickerButton
         label="Send postcard"
@@ -77,9 +87,20 @@ export default function PostcardScreen() {
             router.replace('/(tabs)/today');
             return;
           }
+          Keyboard.dismiss();
           void repo.savePostcard(person.id, note, stage).then(async () => {
             refresh();
-            await Share.share({ message: postcardShareText(note, person.name) });
+            try {
+              const imageUri = await captureRef(cardRef, { format: 'png', quality: 1, result: 'tmpfile' });
+              const how = await sharePostcardDraft({ note, personName: person.name, imageUri });
+              if (how === 'none') {
+                setShareNote('The postcard picture is saved on this phone. Messages could not open here.');
+                return;
+              }
+            } catch {
+              setShareNote('The postcard picture could not be attached. The note is still saved on this phone.');
+              return;
+            }
             router.replace({ pathname: '/postcard-sent', params: { personId: person.id } });
           });
         }}

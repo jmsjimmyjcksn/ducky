@@ -8,6 +8,7 @@
  */
 export const TAB_LABELS = {
   home: 'Morning',
+  pond: 'Pond',
   quests: 'Quests',
   debrief: 'Debrief',
   catch: 'Catch',

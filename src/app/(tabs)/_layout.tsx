@@ -8,13 +8,14 @@ import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
 
 type TabItem = {
-  href: '/(tabs)/today' | '/(tabs)/ducky';
+  href: '/(tabs)/today' | '/(tabs)/pond' | '/(tabs)/ducky';
   label: string;
   match: string;
 };
 
 const tabs: TabItem[] = [
   { href: '/(tabs)/today', label: TAB_LABELS.home, match: '/today' },
+  { href: '/(tabs)/pond', label: TAB_LABELS.pond, match: '/pond' },
   { href: '/(tabs)/ducky', label: TAB_LABELS.ducky, match: '/ducky' },
 ];
 
@@ -85,7 +86,7 @@ export default function TabsLayout() {
     <Tabs screenOptions={{ headerShown: false }} tabBar={() => <TabBar />}>
       <Tabs.Screen name="today" />
       <Tabs.Screen name="ducky" />
-      <Tabs.Screen name="pond" options={{ href: null }} />
+      <Tabs.Screen name="pond" />
       <Tabs.Screen name="quests" options={{ href: null }} />
       <Tabs.Screen name="talk" options={{ href: null }} />
       <Tabs.Screen name="memories" options={{ href: null }} />

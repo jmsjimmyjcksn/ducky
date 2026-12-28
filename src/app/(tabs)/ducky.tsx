@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { DuckyLook } from '@/components/DuckyLook';
 import { PondStage } from '@/components/PondStage';
 import { StagePill, StickerButton } from '@/components/sticker';
+import { OutlinedTitle } from '@/components/OutlinedTitle';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
 import { contactLabel } from '@/game/rules';
@@ -29,9 +30,7 @@ export default function DuckyScreen() {
               Settings
             </AppText>
           </Pressable>
-          <AppText size={28} weight="title" center>
-            {quiet ? 'Ducky is waiting, quietly.' : 'Your people are warm. Ducky feels it.'}
-          </AppText>
+          <OutlinedTitle>{quiet ? 'Ducky is waiting, quietly.' : 'Your people are warm. Ducky feels it.'}</OutlinedTitle>
         </View>
       }
       footer={

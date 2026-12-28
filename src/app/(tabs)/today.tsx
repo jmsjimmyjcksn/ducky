@@ -2,7 +2,9 @@ import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { type ReactNode } from 'react';
-import { AppState, Pressable, TextInput, View } from 'react-native';
+import { AppState, Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+
+import { KEYBOARD_DONE_ID } from '@/components/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DuckyLook } from '@/components/DuckyLook';
@@ -12,7 +14,7 @@ import { useData } from '@/data/provider';
 import { dayKey } from '@/game/rules';
 import { useGrowth } from '@/hooks/useGrowth';
 import { useLook } from '@/hooks/useLook';
-import { buildMorningReveal, morningGapLine, replyMorningReady, sendReturnCounts } from '@/morning/reveal';
+import { buildMorningReveal, morningGapLine, quietMorningPeople, replyMorningReady, sendReturnCounts } from '@/morning/reveal';
 import { usePalette } from '@/theme/palette';
 import { fonts } from '@/theme/tokens';
 
@@ -25,7 +27,7 @@ export default function TodayScreen() {
   const [now] = useState(() => Date.now());
   const [starter, setStarter] = useState<string | null>(null);
   const [postcardInstead, setPostcardInstead] = useState(false);
-  const [held, setHeld] = useState<{ personId: string | null; day: string | null }>({ personId: null, day: null });
+  const [chosenId, setChosenId] = useState<string | null>(null);
   const [reply, setReply] = useState<{ personId: string | null; note: string | null }>({ personId: null, note: null });
   const [pendingSend, setPendingSend] = useState<{ personId: string; startedAt: string | null } | null>(null);
   const today = dayKey(new Date(now));
@@ -36,7 +38,6 @@ export default function TodayScreen() {
       if (!live) {
         return;
       }
-      setHeld({ personId: state.morningPersonId, day: state.morningDay });
       setReply({ personId: state.replyPersonId, note: state.replyNote });
       if (state.sendViaApp && state.sendPersonId) {
         setPendingSend({ personId: state.sendPersonId, startedAt: state.sendStartedAt });
@@ -47,24 +48,27 @@ export default function TodayScreen() {
     };
   }, [repo, snapshot.people.length]);
 
+  const quiet = useMemo(() => quietMorningPeople(snapshot.people, now), [now, snapshot.people]);
   const reveal = useMemo(
     () =>
-      buildMorningReveal({
-        people: snapshot.people,
-        memories: snapshot.memories,
-        starters: snapshot.starters,
-        now,
-        heldPersonId: held.personId,
-        heldDay: held.day,
-      }),
-    [held.day, held.personId, now, snapshot.memories, snapshot.people, snapshot.starters],
+      chosenId
+        ? buildMorningReveal({
+            people: snapshot.people,
+            memories: snapshot.memories,
+            starters: snapshot.starters,
+            now,
+            heldPersonId: chosenId,
+            heldDay: today,
+          })
+        : null,
+    [chosenId, now, snapshot.memories, snapshot.people, snapshot.starters, today],
   );
 
-  useEffect(() => {
-    if (reveal && (held.day !== today || held.personId !== reveal.person.id)) {
-      void repo.holdMorningPerson(reveal.person.id, today);
-    }
-  }, [held.day, held.personId, repo, reveal, today]);
+  const choose = (personId: string) => {
+    setChosenId(personId);
+    setStarter(null);
+    void repo.holdMorningPerson(personId, today);
+  };
 
   const draft = starter ?? reveal?.starter ?? '';
 
@@ -113,7 +117,7 @@ export default function TodayScreen() {
     );
   }
 
-  if (!reveal) {
+  if (snapshot.people.length === 0) {
     return shell(
       <>
         <View style={{ alignItems: 'center' }}>
@@ -132,6 +136,40 @@ export default function TodayScreen() {
           />
         </StickerCard>
       </>,
+    );
+  }
+
+  if (!reveal) {
+    return (
+      <ScrollView
+        style={{ flex: 1, backgroundColor: palette.cream }}
+        contentContainerStyle={{
+          paddingTop: insets.top + 24,
+          paddingHorizontal: 24,
+          paddingBottom: 120,
+          gap: 16,
+        }}>
+        <View style={{ alignItems: 'center' }}>
+          <DuckyLook look={look} size={140} stage={stage} />
+        </View>
+        <AppText size={26} weight="title" center>
+          Who have you not spoken to?
+        </AppText>
+        <AppText muted center>
+          Pick someone quiet in your pond. You can open anyone from Pond.
+        </AppText>
+        {quiet.map((person) => (
+          <Pressable key={person.id} accessibilityRole="button" accessibilityLabel={`Reach out to ${person.name}`} onPress={() => choose(person.id)}>
+            <StickerCard>
+              <AppText size={20} weight="title">
+                {person.name}
+              </AppText>
+              <AppText muted>{morningGapLine(person, now)}</AppText>
+            </StickerCard>
+          </Pressable>
+        ))}
+        <StickerButton label="See everyone in your pond" tone="secondary" onPress={() => router.push('/(tabs)/pond')} />
+      </ScrollView>
     );
   }
 
@@ -194,6 +232,9 @@ export default function TodayScreen() {
             value={draft}
             onChangeText={setStarter}
             multiline
+            inputAccessoryViewID={Platform.OS === 'ios' ? KEYBOARD_DONE_ID : undefined}
+            blurOnSubmit
+            onSubmitEditing={() => Keyboard.dismiss()}
             style={{
               fontFamily: fonts.jakarta,
               fontSize: 18,
@@ -205,6 +246,7 @@ export default function TodayScreen() {
         </View>
         <StickerButton label="SEND" onPress={send} />
         <PostcardToggle value={postcardInstead} onValueChange={setPostcardInstead} label="Send as a Ducky postcard instead." />
+        <StickerButton label="Choose someone else" tone="secondary" onPress={() => setChosenId(null)} />
       </StickerCard>
       <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={{ alignSelf: 'center' }}>
         <AppText size={13} muted>

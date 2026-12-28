@@ -39,6 +39,33 @@ function contactStamp(person: MorningPerson): number {
   return Number.isFinite(stamp) ? stamp : 0;
 }
 
+function daysSinceContact(person: MorningPerson, now: number): number | null {
+  if (!person.lastContactAt) {
+    return null;
+  }
+  const stamp = Date.parse(person.lastContactAt);
+  if (!Number.isFinite(stamp)) {
+    return null;
+  }
+  return Math.max(0, Math.floor((now - stamp) / 86_400_000));
+}
+
+/** People the morning screen offers first: never reached, or quiet for a few days. */
+export function quietMorningPeople(people: MorningPerson[], now: number): MorningPerson[] {
+  const quiet = people.filter((person) => {
+    const days = daysSinceContact(person, now);
+    return days === null || days >= 3;
+  });
+  const pool = quiet.length > 0 ? quiet : people;
+  return [...pool].sort((left, right) => {
+    const gap = contactStamp(left) - contactStamp(right);
+    if (gap !== 0) {
+      return gap;
+    }
+    return left.createdAt.localeCompare(right.createdAt);
+  });
+}
+
 /** One person: the one gone longest without a recorded reach-out. Never a list. */
 export function pickMorningPerson(people: MorningPerson[], excludeId?: string | null): MorningPerson | null {
   if (people.length === 0) {

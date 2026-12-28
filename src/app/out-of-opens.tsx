@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DuckyLook } from '@/components/DuckyLook';
-import { BackButton, FeatherPill } from '@/components/sticker';
+import { BackButton, FeatherPill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
 import { useLook } from '@/hooks/useLook';
@@ -71,6 +71,7 @@ export default function OutOfOpensScreen() {
         }}>
         <AppText muted>A fresh open tomorrow at 9 AM</AppText>
       </View>
+      <StickerButton label="See Plus" onPress={() => router.push('/spots')} />
       <View
         style={{
           borderRadius: 24,
@@ -82,7 +83,7 @@ export default function OutOfOpensScreen() {
         }}>
         <AppText weight="label">A Debrief or today&apos;s quest can add an open.</AppText>
         <AppText size={13} muted>
-          Paid reloads are not in this build.
+          Plus is $4.99 a month. Restore Purchases stays on the Plus screen. Paid mystery reloads are not sold here.
         </AppText>
       </View>
     </View>

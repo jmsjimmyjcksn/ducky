@@ -7,4 +7,5 @@ test('postcard links are not hosted in this build', () => {
   assert.equal(POSTCARD_LINK_HOST, null);
   assert.equal(postcardShareText('Miss you', 'Sam'), 'A Ducky postcard for Sam: Miss you');
   assert.equal(postcardShareText('Miss you', 'Sam').includes('http'), false);
+  assert.match(postcardShareText('Miss you', 'Sam'), /postcard/);
 });

@@ -112,7 +112,7 @@ export default function RecordScreen() {
     <Screen
       footer={
         <>
-          <Button label={strings.tapToFinish} onPress={finish} />
+          <Button label="Submit" onPress={finish} />
           {problem ? <Button label={strings.speechRetry} tone="outline" onPress={retry} /> : null}
           {problem ? (
             <Button label={strings.speechTypeSeparate} tone="ghost" onPress={() => router.replace('/voice/type')} />

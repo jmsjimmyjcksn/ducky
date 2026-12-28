@@ -5,6 +5,7 @@ import { SEASONAL_ITEMS_PERMANENT, SEASONS_ENABLED, SOCIAL_MODE, TAB_LABELS, fun
 
 test('Jimmy tab labels and fun defaults stay easy to flip', () => {
   assert.equal(TAB_LABELS.home, 'Morning');
+  assert.equal(TAB_LABELS.pond, 'Pond');
   assert.equal(TAB_LABELS.catch, 'Catch');
   assert.equal(TAB_LABELS.ducky, 'Ducky');
   assert.equal(TAB_LABELS.quests, 'Quests');

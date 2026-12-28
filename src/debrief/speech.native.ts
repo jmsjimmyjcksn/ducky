@@ -9,7 +9,7 @@ import {
   speechFailureFromError,
   speechFailureMessage,
 } from '@/debrief/speech-plan';
-import { applyRecognitionResult } from '@/debrief/transcript';
+import { applyRecognitionResult, joinSessionTranscript } from '@/debrief/transcript';
 
 export type { SpeechPermission, SpeechSession };
 
@@ -102,6 +102,8 @@ export async function startAppleSpeech(): Promise<SpeechSession> {
     let onDevice = mode === 'on-device';
 
     let transcript = '';
+    let sessionBase = '';
+    let sessionText = '';
     let volume = 0;
     let active = true;
     let retried = false;
@@ -115,8 +117,12 @@ export async function startAppleSpeech(): Promise<SpeechSession> {
     };
 
     const resultSub = module.addListener('result', (event) => {
-      const next = event.results[0]?.transcript ?? '';
-      transcript = applyRecognitionResult(transcript, next, event.isFinal);
+      const next = event.results.reduce((best, item) => {
+        const spoken = item.transcript ?? '';
+        return spoken.length > best.length ? spoken : best;
+      }, '');
+      sessionText = applyRecognitionResult(sessionText, next, event.isFinal);
+      transcript = joinSessionTranscript(sessionBase, sessionText);
       emit();
     });
     const volumeSub = module.addListener('volumechange', (event) => {
@@ -162,6 +168,8 @@ export async function startAppleSpeech(): Promise<SpeechSession> {
 
     const endSub = module.addListener('end', () => {
       if (active && !failureMessage && !retrying) {
+        sessionBase = transcript.trim();
+        sessionText = '';
         try {
           start();
         } catch {

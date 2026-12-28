@@ -9,6 +9,7 @@ import { BackButton, StickerButton, StickerCard } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
 import { useLook } from '@/hooks/useLook';
+import { reachOutAgeLine } from '@/game/rules';
 import { starterMessage } from '@/morning/reveal';
 import { usePalette } from '@/theme/palette';
 
@@ -19,7 +20,6 @@ export default function PersonView() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { repo, snapshot } = useData();
   const [now] = useState(() => Date.now());
-  void now;
   const person = id ? snapshot.people.find((item) => item.id === id) ?? null : null;
   if (!person) {
     return (
@@ -85,7 +85,7 @@ export default function PersonView() {
             {person.name}
           </AppText>
           <AppText size={13} muted center>
-            Warmth feels steady
+            {reachOutAgeLine(person.lastContactAt, now)}
           </AppText>
         </View>
         <StickerCard>

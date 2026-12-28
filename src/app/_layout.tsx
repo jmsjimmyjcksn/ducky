@@ -9,6 +9,8 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { HomeButton } from '@/components/HomeButton';
+import { KeyboardDoneBar } from '@/components/keyboard';
 import { DataProvider } from '@/data/provider';
 import { useNoteTaps } from '@/notify/listen';
 import { PaletteRoot, usePalette } from '@/theme/palette';
@@ -47,6 +49,8 @@ function ThemedApp() {
       <DataProvider>
         <Bar />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }} />
+        <HomeButton />
+        <KeyboardDoneBar />
       </DataProvider>
     </ThemeProvider>
   );
