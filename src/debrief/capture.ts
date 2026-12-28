@@ -188,6 +188,9 @@ function extractFacts(sentence: string, source: string, now: Date): LoreFact[] {
   if (!text) {
     return [];
   }
+  if (isActionLine(text)) {
+    return [];
+  }
   const found: LoreFact[] = [];
   const dated = parseDate(text, now);
   const birthday = text.match(/\b(?:birthday|born)\b(?:\s+(?:is|on))?\s*([^.]*)/i);
@@ -232,10 +235,14 @@ function extractFacts(sentence: string, source: string, now: Date): LoreFact[] {
   if (/\b(texts?|calls?|hangouts?|keep in touch)\b/i.test(text)) {
     found.push(fact('preference', clip(text, 80), text, source, null));
   }
-  if (found.length === 0 && text.split(' ').length > 1) {
+  if (found.length === 0 && text.split(' ').length > 1 && !isActionLine(text)) {
     found.push(fact('note', clip(text, 80), text, source, dated));
   }
   return found;
+}
+
+function isActionLine(text: string): boolean {
+  return /\b(i need to|i should|remind me to|don't forget to|do not forget to|pick up|grab|call|text|buy|bring)\b/i.test(text);
 }
 
 function questsFor(name: string, lore: LoreFact[], sentence: string): QuestIdea[] {
@@ -303,6 +310,15 @@ function questsFor(name: string, lore: LoreFact[], sentence: string): QuestIdea[
         feathers: QUEST_FEATHERS,
       });
     }
+  }
+  if (isActionLine(sentence)) {
+    quests.push({
+      title: clip(sentence, 120),
+      sourceLine: sentence,
+      energyMinutes: 2,
+      dueAt: parseDate(sentence, new Date()),
+      feathers: QUEST_FEATHERS,
+    });
   }
   if (quests.length === 0 && lore.length > 0) {
     quests.push({

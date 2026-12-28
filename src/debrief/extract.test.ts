@@ -35,3 +35,11 @@ test('a lowercase spoken debrief still drafts memories and quests', () => {
   assert.equal(draft.memories.some((memory) => memory.kind === 'like'), true);
   assert.equal(draft.quests.some((quest) => /oat-milk latte/i.test(quest.title)), true);
 });
+
+test('the on-device fallback keeps a plain fact as a thought and an action line as a quest', () => {
+  const fact = draftFrom('Sam loves oat milk.', [{ id: 'sam', name: 'Sam' }]);
+  assert.equal(fact.memories.some((memory) => memory.kind === 'like'), true);
+  const action = draftFrom('Remind me to call Sam tomorrow.', [{ id: 'sam', name: 'Sam' }]);
+  assert.equal(action.quests.some((quest) => /call Sam/i.test(quest.title)), true);
+  assert.equal(action.memories.some((memory) => /remind me to call/i.test(memory.detail)), false);
+});

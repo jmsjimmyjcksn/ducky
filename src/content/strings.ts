@@ -212,7 +212,7 @@ export const strings = {
   whyWeAsk: 'Why we ask',
   privacyLead: `Ducktin is local-first. Your ${lexicon.collection}, ${lexicon.memories}, and quests live in SQLite on this iPhone. There is no Ducktin account, no analytics, and no iCloud sync.`,
   voiceNotes: 'Debrief speech',
-  voiceWhy: `${lexicon.companion} turns speech into text on this iPhone. The audio is discarded after that. Only the memories and quests you confirm are saved here. Nothing from a debrief is sent to a server in this version.`,
+  voiceWhy: `${lexicon.companion} turns speech into text on this iPhone. The audio is discarded after that. If you approve it, the transcript can be sent to the extract server to draft thought notes and quests. Nothing saves until you confirm.`,
   names: 'Names',
   namesWhy: 'To match the people you mention.',
   memories: lexicon.memories,

@@ -6,7 +6,7 @@ import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Badge, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { mockExtract } from '@/debrief/extract';
+import { draftFromTranscript, needsDebriefDisclosure } from '@/debrief/prepare';
 import { nextAfterVoiceStop } from '@/debrief/speech-plan';
 import { startAppleSpeech, type SpeechSession } from '@/debrief/speech';
 import { useReduceMotion } from '@/motion/useMotion';
@@ -81,10 +81,25 @@ export default function RecordScreen() {
         setProblem(strings.noHeardYet);
         return;
       }
-      const extracted = mockExtract(
-        heard,
-        snapshot.people.map((person) => ({ id: person.id, name: person.name })),
-      );
+      const people = snapshot.people.map((person) => ({ id: person.id, name: person.name }));
+      if (needsDebriefDisclosure(snapshot.profile.debriefAiConsent)) {
+        await repo.setDraft({
+          transcript: heard.trim(),
+          personId: null,
+          personName: 'Someone',
+          memories: [],
+          quests: [],
+          followUps: [],
+          questTitle: '',
+          questSource: heard.trim().slice(0, 80),
+          energyMinutes: 2,
+          captures: [],
+        });
+        refresh();
+        router.replace('/voice/disclose');
+        return;
+      }
+      const extracted = await draftFromTranscript(heard, people, snapshot.profile.debriefAiConsent);
       const only = snapshot.people.length === 1 ? snapshot.people[0] : null;
       const draft = only && !extracted.personId ? { ...extracted, personId: only.id, personName: only.name } : extracted;
       await repo.setDraft(draft);

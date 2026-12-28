@@ -47,7 +47,8 @@ type ProfileRow = {
   last_action_day: string | null;
   rest_mode: number;
   notifications: number;
-  mic_asked: number;
+    mic_asked: number;
+    debrief_ai_consent: number;
   ring_progress: number;
   spark_day: string | null;
   pending_name: string;
@@ -77,6 +78,7 @@ function mapProfile(row: ProfileRow): Profile {
     restMode: row.rest_mode === 1,
     notifications: row.notifications === 1,
     micAsked: row.mic_asked === 1,
+    debriefAiConsent: row.debrief_ai_consent ?? 0,
     ringProgress: row.ring_progress,
     sparkDay: row.spark_day,
     pendingName: row.pending_name,
@@ -124,7 +126,8 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       party_hat INTEGER NOT NULL DEFAULT 0,
       look TEXT NOT NULL DEFAULT 'none',
       gift_claimed INTEGER NOT NULL DEFAULT 0,
-      lore_ask_day TEXT
+      lore_ask_day TEXT,
+      debrief_ai_consent INTEGER NOT NULL DEFAULT 0
     );
     INSERT OR IGNORE INTO profile (id) VALUES (1);
     CREATE TABLE IF NOT EXISTS duckytins (
@@ -185,6 +188,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
     INSERT OR IGNORE INTO fun (id) VALUES (1);
   `);
   await ensureColumn(db, 'profile', 'lore_ask_day', 'ALTER TABLE profile ADD COLUMN lore_ask_day TEXT');
+  await ensureColumn(db, 'profile', 'debrief_ai_consent', 'ALTER TABLE profile ADD COLUMN debrief_ai_consent INTEGER NOT NULL DEFAULT 0');
   await ensureColumn(db, 'profile', 'monthly_started_day', 'ALTER TABLE profile ADD COLUMN monthly_started_day TEXT');
   await ensureColumn(db, 'memories', 'source', "ALTER TABLE memories ADD COLUMN source TEXT NOT NULL DEFAULT 'note'");
   await ensureColumn(db, 'memories', 'about_date', 'ALTER TABLE memories ADD COLUMN about_date TEXT');
@@ -872,6 +876,10 @@ export class Repository {
     await this.db.runAsync('UPDATE profile SET mic_asked = 1 WHERE id = 1');
   }
 
+  async setDebriefAiConsent(consent: number) {
+    await this.db.runAsync('UPDATE profile SET debrief_ai_consent = ? WHERE id = 1', consent);
+  }
+
   async setRest(on: boolean) {
     if (on) {
       await this.db.runAsync('UPDATE profile SET rest_mode = 1 WHERE id = 1');
@@ -997,8 +1005,8 @@ export class Repository {
         `INSERT INTO profile (
            id, stage, onboarded, feathers, streak_count, streak_freezes, last_action_day, rest_mode,
            notifications, mic_asked, ring_progress, spark_day, pending_name, pending_group, plan,
-           pack_spots, monthly_bonuses, monthly_started_day, party_hat, look, gift_claimed, lore_ask_day
-         ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           pack_spots, monthly_bonuses, monthly_started_day, party_hat, look, gift_claimed, lore_ask_day, debrief_ai_consent
+         ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         profile.stage,
         profile.onboarded ? 1 : 0,
         profile.feathers,
@@ -1020,6 +1028,7 @@ export class Repository {
         profile.look,
         profile.giftClaimed ? 1 : 0,
         profile.loreAskDay,
+        profile.debriefAiConsent ?? 0,
       );
       for (const person of file.duckytins) {
         await this.db.runAsync(

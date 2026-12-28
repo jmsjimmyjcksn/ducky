@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { AppText, Button, Field, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
-import { mockExtract } from '@/debrief/extract';
+import { draftFromTranscript, needsDebriefDisclosure } from '@/debrief/prepare';
 
 export default function TypeScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -19,14 +19,30 @@ export default function TypeScreen() {
             if (!heard) {
               return;
             }
-            const draft = mockExtract(
-              heard,
-              snapshot.people.map((person) => ({ id: person.id, name: person.name })),
-            );
-            void repo.setDraft(draft).then(() => {
+            const people = snapshot.people.map((person) => ({ id: person.id, name: person.name }));
+            void (async () => {
+              if (needsDebriefDisclosure(snapshot.profile.debriefAiConsent)) {
+                await repo.setDraft({
+                  transcript: heard,
+                  personId: null,
+                  personName: 'Someone',
+                  memories: [],
+                  quests: [],
+                  followUps: [],
+                  questTitle: '',
+                  questSource: heard.slice(0, 80),
+                  energyMinutes: 2,
+                  captures: [],
+                });
+                refresh();
+                router.replace('/voice/disclose');
+                return;
+              }
+              const draft = await draftFromTranscript(heard, people, snapshot.profile.debriefAiConsent);
+              await repo.setDraft(draft);
               refresh();
               router.replace('/voice/review');
-            });
+            })();
           }}
         />
       }>

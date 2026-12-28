@@ -8,7 +8,7 @@ import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { lexicon, loreLabels, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import type { DebriefDraft } from '@/data/types';
-import { mockExtract } from '@/debrief/extract';
+import { draftFromTranscript } from '@/debrief/prepare';
 
 export default function ReviewScreen() {
   const { repo, refresh, snapshot } = useData();
@@ -71,10 +71,12 @@ export default function ReviewScreen() {
         <Field
           value={draft.transcript}
           onChangeText={(transcript) => {
-            const next = mockExtract(transcript, people);
-            setDraft({
-              ...next,
-              personName: next.personName,
+            void draftFromTranscript(transcript, people, snapshot.profile.debriefAiConsent, draft.personName).then((next) => {
+              setDraft({
+                ...next,
+                personId: draft.personId ?? next.personId,
+                personName: draft.personId ? draft.personName : next.personName,
+              });
             });
           }}
         />
@@ -108,11 +110,19 @@ export default function ReviewScreen() {
       {groups.map((group) => (
         <Card key={group.personName}>
           <AppText weight="label">{group.personName}</AppText>
+          <AppText size={13} weight="label" muted>
+            Thought notes
+          </AppText>
+          {group.memories.length === 0 ? <AppText muted>No thought notes drafted.</AppText> : null}
           {group.memories.map((memory) => (
             <AppText key={`${memory.kind}-${memory.title}`} muted>
               {loreLabels[memory.kind] ?? memory.kind}: {memory.title}
             </AppText>
           ))}
+          <AppText size={13} weight="label" muted>
+            Quests to fulfill
+          </AppText>
+          {group.quests.length === 0 ? <AppText muted>No quests drafted.</AppText> : null}
           {group.quests.map((quest) => (
             <AppText key={quest.title}>
               {quest.title}

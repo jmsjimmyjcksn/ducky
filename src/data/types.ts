@@ -24,6 +24,7 @@ export type Profile = {
   look: string;
   giftClaimed: boolean;
   loreAskDay: string | null;
+  debriefAiConsent: number;
 };
 
 export type Duckytin = {

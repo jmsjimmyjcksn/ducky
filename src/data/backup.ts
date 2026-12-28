@@ -38,6 +38,7 @@ export type BackupProfile = {
   look: string;
   giftClaimed: boolean;
   loreAskDay: string | null;
+  debriefAiConsent?: number;
 };
 
 export type BackupPerson = {
@@ -271,6 +272,7 @@ function readProfile(value: unknown): BackupProfile | null {
     look: value.look,
     giftClaimed: value.giftClaimed,
     loreAskDay: value.loreAskDay == null ? null : isShortText(value.loreAskDay, 40) ? value.loreAskDay : null,
+    debriefAiConsent: isWhole(value.debriefAiConsent, 0, 2) ? value.debriefAiConsent : 0,
   };
 }
 
