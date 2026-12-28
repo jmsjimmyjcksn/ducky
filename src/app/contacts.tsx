@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { pickContact } from '@/contacts/pick';
 import { strings } from '@/content/strings';
@@ -42,7 +42,7 @@ export default function ContactsScreen() {
           <Button label={strings.notNow} tone="ghost" onPress={() => router.back()} />
         </>
       }>
-      <Ducky pose="happy" size={140} />
+      <DressedDucky size={140} />
       <AppText size={34} weight="title">
         {strings.contactsTitle}
       </AppText>

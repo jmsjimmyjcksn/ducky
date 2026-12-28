@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Badge, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -156,7 +156,7 @@ export default function RecordScreen() {
             justifyContent: 'center',
             overflow: 'hidden',
           }}>
-          <Ducky pose="quack" size={148} />
+          <DressedDucky size={148} />
         </View>
         <AppText size={32} weight="mono" center>
           {clock(seconds)}

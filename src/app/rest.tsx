@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, ChoiceChip, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -39,7 +39,7 @@ export default function RestScreen() {
           }}
         />
       }>
-      <Ducky pose="sleeping" size={220} />
+      <DressedDucky size={220} />
       <AppText size={34} weight="title" center>
         {profile.restMode ? strings.restOn : strings.restMode}
       </AppText>

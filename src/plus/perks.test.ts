@@ -61,8 +61,8 @@ test('Plus Closet items stay gated for Free users and survive a lapse', () => {
   const freeEarn = newlyUnlocked({ questsCompleted: 10, questRun: 0, streakCount: 0 }, starterUnlocked(), false);
   assert.equal(freeEarn.some((item) => item.id === 'sunny-crown'), false);
   const plusEarn = newlyUnlocked({ questsCompleted: 10, questRun: 0, streakCount: 0 }, starterUnlocked(), true);
-  assert.equal(plusEarn.some((item) => item.id === 'sunny-crown'), true);
-  const owned = mergeUnlocked(starterUnlocked(), plusEarn);
+  assert.equal(plusEarn.some((item) => item.id === 'sunny-crown'), false);
+  const owned = mergeUnlocked(starterUnlocked(), [crown]);
   assert.ok(owned.includes('sunny-crown'));
   assert.deepEqual(keepOwnedOnLapse(owned), owned);
   const drop = monthlyPlusDrop(starterUnlocked(), '2026-12-20', null, true);

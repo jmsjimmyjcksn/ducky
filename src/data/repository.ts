@@ -171,7 +171,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       quests_day TEXT,
       chest_day TEXT,
       owned_decor TEXT NOT NULL DEFAULT '',
-      unlocked_rewards TEXT NOT NULL DEFAULT 'quiet-white,cozy-beanie,tiny-bowtie',
+      unlocked_rewards TEXT NOT NULL DEFAULT 'quiet-white',
       equipped_look TEXT NOT NULL DEFAULT '',
       pending_rewards TEXT NOT NULL DEFAULT '',
       quests_completed INTEGER NOT NULL DEFAULT 0,
@@ -188,7 +188,10 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   await ensureColumn(db, 'memories', 'source', "ALTER TABLE memories ADD COLUMN source TEXT NOT NULL DEFAULT 'note'");
   await ensureColumn(db, 'memories', 'about_date', 'ALTER TABLE memories ADD COLUMN about_date TEXT');
   await ensureColumn(db, 'fun', 'owned_decor', "ALTER TABLE fun ADD COLUMN owned_decor TEXT NOT NULL DEFAULT ''");
-  await ensureColumn(db, 'fun', 'unlocked_rewards', "ALTER TABLE fun ADD COLUMN unlocked_rewards TEXT NOT NULL DEFAULT 'quiet-white,cozy-beanie,tiny-bowtie'");
+  await ensureColumn(db, 'fun', 'unlocked_rewards', "ALTER TABLE fun ADD COLUMN unlocked_rewards TEXT NOT NULL DEFAULT 'quiet-white'");
+  await db.runAsync(
+    "UPDATE fun SET unlocked_rewards = 'quiet-white', equipped_look = '' WHERE unlocked_rewards = 'quiet-white,cozy-beanie,tiny-bowtie' OR unlocked_rewards = 'cozy-beanie,tiny-bowtie,quiet-white'",
+  );
   await ensureColumn(db, 'fun', 'equipped_look', "ALTER TABLE fun ADD COLUMN equipped_look TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'fun', 'pending_rewards', "ALTER TABLE fun ADD COLUMN pending_rewards TEXT NOT NULL DEFAULT ''");
   await ensureColumn(db, 'fun', 'quests_completed', 'ALTER TABLE fun ADD COLUMN quests_completed INTEGER NOT NULL DEFAULT 0');
@@ -700,6 +703,29 @@ export class Repository {
       pending.join(','),
     );
     return earned;
+  }
+
+  async buyReward(id: string) {
+    const item = rewardById(id);
+    const profile = await this.getProfile();
+    const fun = await this.getFun();
+    if (!item) {
+      return { ok: false as const, reason: 'missing' as const, feathers: profile.feathers };
+    }
+    if (fun.unlockedRewards.includes(id)) {
+      return { ok: true as const, reason: null, feathers: profile.feathers };
+    }
+    if (item.plusOnly && !isPlusPlan(profile.plan)) {
+      return { ok: false as const, reason: 'plus' as const, feathers: profile.feathers };
+    }
+    const spent = trySpendFeathers(profile.feathers, item.featherCost);
+    if (!spent.ok) {
+      return { ok: false as const, reason: 'short' as const, feathers: profile.feathers, shortfall: spent.shortfall };
+    }
+    const unlocked = mergeUnlocked(fun.unlockedRewards, [item]);
+    await this.db.runAsync('UPDATE profile SET feathers = ? WHERE id = 1', spent.feathers);
+    await this.db.runAsync('UPDATE fun SET unlocked_rewards = ? WHERE id = 1', unlocked.join(','));
+    return { ok: true as const, reason: null, feathers: spent.feathers };
   }
 
   async equipReward(id: string) {

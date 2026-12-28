@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -88,7 +88,7 @@ export default function FollowUpScreen() {
           <Button label={strings.followSkip} tone="ghost" onPress={finish} />
         </>
       }>
-      <Ducky pose="quack" size={140} />
+      <DressedDucky size={140} />
       <AppText size={32} weight="title">
         {strings.followTitle}
       </AppText>

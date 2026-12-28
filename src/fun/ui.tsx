@@ -2,7 +2,7 @@ import { ImpactFeedbackStyle } from 'expo-haptics';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, Share, View } from 'react-native';
 
-import { Ducky, type DuckyPose } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, Card } from '@/components/ui';
 import { funConfig } from '@/fun/config';
 import { decorUnlocked, POND_DECOR, trySpendFeathers } from '@/fun/rules';
@@ -195,7 +195,7 @@ export function EggReveal({ ready, onOpen }: { ready: boolean; onOpen: () => voi
     <View style={{ alignItems: 'center', gap: 12 }}>
       <Pressable accessibilityRole="button" accessibilityLabel={open ? 'Gift open' : 'Tap the egg'} onPress={tap}>
         <Animated.View style={{ transform: [{ rotate }] }}>
-          <Ducky pose={open ? 'hatching' : 'happy'} size={200} />
+          <DressedDucky size={200} />
         </Animated.View>
       </Pressable>
       <AppText center muted>
@@ -219,7 +219,6 @@ export function PondScene({
 }) {
   const palette = usePalette();
   const owned = funConfig.pondDecor === 'milestones' ? decorUnlocked(feathers).map((item) => item.id) : ownedIds;
-  const pose: DuckyPose = resting ? 'sleeping' : 'happy';
   const shown = (id: string) => owned.includes(id);
   return (
     <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: palette.white, borderWidth: 1, borderColor: palette.border }}>
@@ -230,7 +229,7 @@ export function PondScene({
         <View style={{ position: 'absolute', right: 28, bottom: 48, width: 14, height: 18, borderRadius: 4, backgroundColor: colors.yellow, opacity: shown('lantern') ? 1 : 0.2 }} />
         <View style={{ alignItems: 'center', marginBottom: -8 }}>
           <IdleLife still={resting}>
-            <Ducky pose={pose} size={120} />
+            <DressedDucky size={120} />
           </IdleLife>
         </View>
       </View>
@@ -340,7 +339,7 @@ export function StreakGlow({ days }: { days: number }) {
   return (
     <View style={{ alignItems: 'center', gap: 12 }}>
       <DuckyHop nonce={earned ? mark : 0}>
-        <Ducky pose={earned ? 'levelup' : 'happy'} size={220} />
+        <DressedDucky size={220} />
       </DuckyHop>
       <AppText size={32} weight="title" center>
         {earned ? `${mark} days` : `Glow at ${mark}`}

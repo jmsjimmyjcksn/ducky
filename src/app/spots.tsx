@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Badge, Button, Screen } from '@/components/ui';
 import { lexicon, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -76,7 +76,7 @@ export default function SpotsScreen() {
           alignItems: 'center',
           justifyContent: 'center',
         }}>
-        <Ducky pose="happy" size={88} />
+        <DressedDucky size={88} />
       </View>
       <AppText size={32} weight="display">
         {strings.flockFull}

@@ -7,7 +7,7 @@ import { DuckyLook } from '@/components/DuckyLook';
 import { BackButton, FeatherPill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
-import { DEFAULT_LOOK, REWARD_CATEGORIES, REWARDS, categorySlot, type EquippedLook, type RewardCategory } from '@/rewards/catalog';
+import { DEFAULT_LOOK, REWARD_CATEGORIES, REWARDS, categorySlot, unlockLabel, type EquippedLook, type RewardCategory } from '@/rewards/catalog';
 import { equippedSummary } from '@/rewards/unlock';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
@@ -21,6 +21,7 @@ export default function ClosetScreen() {
   const [stacks, setStacks] = useState<Record<string, number>>({});
   const [look, setLook] = useState<EquippedLook>(DEFAULT_LOOK);
   const [selected, setSelected] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     void repo.getFun().then((fun) => {
@@ -152,22 +153,44 @@ export default function ClosetScreen() {
                   {item.name}
                 </AppText>
                 <AppText size={12} muted center>
-                  {unlocked ? ((stacks[item.id] ?? 1) > 1 ? `Owned ×${stacks[item.id]}` : 'Owned') : 'Not owned yet'}
+                  {unlocked ? ((stacks[item.id] ?? 1) > 1 ? `Owned ×${stacks[item.id]}` : 'Owned') : unlockLabel(item)}
                 </AppText>
               </Pressable>
             );
           })}
         </View>
       </ScrollView>
-      <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 16 }}>
+      <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 72, gap: 8 }}>
+        {note ? (
+          <AppText size={13} muted center>
+            {note}
+          </AppText>
+        ) : null}
         <StickerButton
-          label="Try it on"
+          label={selected && !owned.includes(selected) ? `Unlock · ${unlockLabel(REWARDS.find((item) => item.id === selected) ?? REWARDS[0]!)}` : 'Try it on'}
           onPress={() => {
             if (!selected) {
               router.back();
               return;
             }
             if (!owned.includes(selected)) {
+              void repo.buyReward(selected).then((result) => {
+                refresh();
+                if (!result.ok && result.reason === 'plus') {
+                  setNote('That piece is part of Plus.');
+                  return;
+                }
+                if (!result.ok && result.reason === 'short') {
+                  setNote(`Need ${result.shortfall} more Feathers.`);
+                  return;
+                }
+                if (!result.ok) {
+                  setNote('That piece is not in the closet.');
+                  return;
+                }
+                setOwned((current) => (current.includes(selected) ? current : [...current, selected]));
+                setNote(null);
+              });
               return;
             }
             void repo.equipReward(selected).then((next) => {

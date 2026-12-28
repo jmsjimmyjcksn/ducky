@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { lexicon, loreLabels, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -54,7 +54,7 @@ export default function ReviewScreen() {
         />
       }>
       <AppText weight="label">{strings.readyToSave}</AppText>
-      <Ducky pose="quack" size={120} />
+      <DressedDucky size={120} />
       <AppText size={26} weight="title">
         {strings.heardTitle}
       </AppText>

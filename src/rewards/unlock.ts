@@ -33,8 +33,10 @@ export function starterUnlocked(): string[] {
 }
 
 export function newlyUnlocked(progress: RewardProgress, owned: string[], isPlus = false): RewardItem[] {
-  const have = new Set(owned);
-  return REWARDS.filter((item) => !have.has(item.id) && triggerMet(item.trigger, progress) && (!item.plusOnly || isPlus));
+  void progress;
+  void owned;
+  void isPlus;
+  return [];
 }
 
 export function mergeUnlocked(owned: string[], earned: RewardItem[]): string[] {

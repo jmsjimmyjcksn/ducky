@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking } from 'react-native';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -55,7 +55,7 @@ export default function MicScreen() {
       <AppText size={44} weight="title" center>
         {strings.micTitle}
       </AppText>
-      <Ducky pose="quack" size={220} />
+      <DressedDucky size={220} />
       <AppText center muted>
         {strings.micBody}
       </AppText>

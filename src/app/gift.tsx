@@ -69,7 +69,7 @@ export default function GiftScreen() {
               {gift.glyph} {gift.name}
             </AppText>
             <AppText muted>
-              {gift.category} · {unlockLabel(gift.trigger)}
+              {gift.category} · {unlockLabel(gift)}
             </AppText>
           </Card>
         ))}

@@ -2,7 +2,7 @@ import * as Linking from 'expo-linking';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, View } from 'react-native';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { strings } from '@/content/strings';
 import { readDismissedRecommended, writeDismissedRecommended } from '@/update/dismiss';
@@ -53,7 +53,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
           />
         }>
         <View style={{ alignItems: 'center', gap: 16, paddingTop: 24 }}>
-          <Ducky pose="happy" size={180} />
+          <DressedDucky size={180} />
           <AppText size={32} weight="display" center>
             {strings.updateHardTitle}
           </AppText>
@@ -78,7 +78,7 @@ export function UpdateGate({ children }: { children: ReactNode }) {
           }}>
           <Card>
             <View style={{ alignItems: 'center', gap: 12 }}>
-              <Ducky pose="happy" size={120} />
+              <DressedDucky size={120} />
               <AppText size={24} weight="display" center>
                 {strings.updateSoftTitle}
               </AppText>

@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 
-import { Ducky } from '@/components/Ducky';
+import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, Card, ProgressBar, Screen } from '@/components/ui';
 import { lexicon, loreLabels, strings } from '@/content/strings';
 import { useData } from '@/data/provider';
@@ -29,7 +29,7 @@ export default function SavedScreen() {
         </>
       }>
       <DuckyHop nonce={1}>
-        <Ducky pose={params.hatch === '1' ? 'hatching' : 'happy'} size={200} />
+        <DressedDucky size={200} />
       </DuckyHop>
       <FeatherBurst from={Math.max(0, Number(params.feathers ?? profile.feathers) - debriefAward)} amount={debriefAward} />
       <AppText weight="label" center>
