@@ -63,7 +63,8 @@
             "NSPrivacyAccessedAPITypeReasons": ["35F9.1"]
           }
         ]
-      }
+      },
+      "buildNumber": "3"
     },
     "android": {
       "package": "com.ducktin.app",
