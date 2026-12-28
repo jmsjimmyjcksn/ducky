@@ -1,9 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { createOpenAiCaller } from './openai.ts';
+import { createCallerFromEnv, createModelCaller, DEFAULT_MODEL, OPENROUTER_URL, resolveProvider } from './model.ts';
 import { createDebriefServer } from './server.ts';
 import { readExtractRequest, readExtractResult, separateThoughtsAndQuests } from './validate.ts';
+
+const draftJson = {
+  personName: 'Sam',
+  memories: [{ kind: 'event', title: 'Interview Thursday', detail: 'Sam has an interview Thursday.', aboutDate: '2026-12-31' }],
+  quests: [{ title: 'Send Sam a good-luck text Wednesday night', sourceLine: 'interview Thursday', energyMinutes: 2, dueAt: '2026-12-30' }],
+  followUps: [],
+};
+
+function completion(content: unknown) {
+  return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(content) } }] }), { status: 200 });
+}
 
 test('request validation caps transcript length and keeps only the allowed fields', () => {
   assert.equal(readExtractRequest({ transcript: '', pondNames: [] }), null);
@@ -37,32 +48,64 @@ test('schema validation separates thought notes from quests', () => {
   assert.equal(separated.quests[0]?.title, 'Grab oat milk');
 });
 
-test('the OpenAI caller uses gpt-4o-mini structured output and does not need a live key', async () => {
-  const caller = createOpenAiCaller('test-key', async (_url, init) => {
-    const body = JSON.parse(String(init?.body)) as { model: string; response_format: { type: string } };
-    assert.equal(body.model, 'gpt-4o-mini');
-    assert.equal(body.response_format.type, 'json_schema');
-    return new Response(
-      JSON.stringify({
-        choices: [
-          {
-            message: {
-              content: JSON.stringify({
-                personName: 'Sam',
-                memories: [{ kind: 'event', title: 'Interview Thursday', detail: 'Sam has an interview Thursday.', aboutDate: '2026-12-31' }],
-                quests: [{ title: 'Send Sam a good-luck text Wednesday night', sourceLine: 'interview Thursday', energyMinutes: 2, dueAt: '2026-12-30' }],
-                followUps: [],
-              }),
-            },
-          },
-        ],
-      }),
-      { status: 200 },
-    );
+test('OpenRouter is the default provider and DEBRIEF_MODEL overrides the model', () => {
+  const provider = resolveProvider({
+    OPENROUTER_API_KEY: 'or-key',
+    OPENAI_API_KEY: 'oa-key',
+    DEBRIEF_MODEL: 'anthropic/claude-3.5-haiku',
   });
+  assert.equal(provider.endpoint, OPENROUTER_URL);
+  assert.equal(provider.apiKey, 'or-key');
+  assert.equal(provider.model, 'anthropic/claude-3.5-haiku');
+  assert.equal(provider.headers?.['X-Title'], 'Ducktin');
+  assert.equal(resolveProvider({ OPENROUTER_API_KEY: 'or-key' }).model, DEFAULT_MODEL);
+});
+
+test('direct OpenAI is used only when OpenRouter is unset', () => {
+  const provider = resolveProvider({ OPENAI_API_KEY: 'oa-key' });
+  assert.equal(provider.endpoint, 'https://api.openai.com/v1/chat/completions');
+  assert.equal(provider.model, 'gpt-4o-mini');
+});
+
+test('the OpenRouter caller uses structured output and the configured model', async () => {
+  const caller = createCallerFromEnv(
+    { OPENROUTER_API_KEY: 'or-key', DEBRIEF_MODEL: 'openai/gpt-4o-mini' },
+    async (url, init) => {
+      assert.equal(String(url), OPENROUTER_URL);
+      const headers = new Headers(init?.headers);
+      assert.equal(headers.get('Authorization'), 'Bearer or-key');
+      assert.equal(headers.get('X-Title'), 'Ducktin');
+      assert.equal(headers.get('HTTP-Referer'), 'https://ducktin-legal.apps.grok.bot');
+      const body = JSON.parse(String(init?.body)) as { model: string; response_format: { type: string } };
+      assert.equal(body.model, 'openai/gpt-4o-mini');
+      assert.equal(body.response_format.type, 'json_schema');
+      return completion(draftJson);
+    },
+  );
   const result = await caller({ transcript: 'Sam has an interview Thursday.', selectedPersonName: 'Sam', pondNames: ['Sam'] });
   assert.equal(result.memories[0]?.kind, 'event');
   assert.match(result.quests[0]?.title ?? '', /good-luck/);
+});
+
+test('a model without structured output is validated server-side and rejected when the shape is wrong', async () => {
+  let calls = 0;
+  const caller = createModelCaller(
+    { apiKey: 'or-key', endpoint: OPENROUTER_URL, model: 'some/plain-model' },
+    async (_url, init) => {
+      calls += 1;
+      const body = JSON.parse(String(init?.body)) as { response_format?: unknown };
+      if (calls === 1) {
+        assert.ok(body.response_format);
+        return new Response(JSON.stringify({ error: { message: 'response_format json_schema is not supported' } }), { status: 400 });
+      }
+      assert.equal(body.response_format, undefined);
+      return completion({ personName: 'Sam', memories: 'nope' });
+    },
+  );
+  await assert.rejects(
+    () => caller({ transcript: 'Sam loves oat milk.', selectedPersonName: 'Sam', pondNames: ['Sam'] }),
+    /model_schema/,
+  );
 });
 
 test('the extract endpoint rejects a bad body and returns a mocked model draft', async () => {

@@ -1,6 +1,6 @@
 # Ducktin debrief extract server
 
-This small server drafts thought notes and quests from a debrief transcript. The iPhone app never holds the OpenAI key.
+This small server drafts thought notes and quests from a debrief transcript. The iPhone app never holds a model key.
 
 ## What it does
 
@@ -14,7 +14,9 @@ This small server drafts thought notes and quests from a debrief transcript. The
 }
 ```
 
-It calls OpenAI `gpt-4o-mini` with a strict JSON schema and returns:
+By default it calls OpenRouter at `https://openrouter.ai/api/v1/chat/completions` with `openai/gpt-4o-mini` and a strict JSON schema. Change `DEBRIEF_MODEL` to switch models with no code change. The server always validates the draft against the same schema. If the model cannot return that shape, the endpoint returns an error and the app falls back to the on-device parser.
+
+The response is:
 
 - `personName`
 - `memories`: thought notes and facts, not tasks
@@ -27,26 +29,29 @@ It calls OpenAI `gpt-4o-mini` with a strict JSON schema and returns:
 
 | Name | Required | Role |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | yes | OpenAI key. Server only. Never put this in the app. |
+| `OPENROUTER_API_KEY` | yes, unless using the OpenAI fallback | OpenRouter key. Server only. Never put this in the app. |
+| `OPENAI_API_KEY` | no | Used only when `OPENROUTER_API_KEY` is unset. |
+| `DEBRIEF_MODEL` | no | Defaults to `openai/gpt-4o-mini`. |
+| `DEBRIEF_HTTP_REFERER` | no | Sent to OpenRouter as `HTTP-Referer`. Defaults to `https://ducktin-legal.apps.grok.bot`. |
 | `DEBRIEF_SHARED_SECRET` | no | If set, requests need `Authorization: Bearer <secret>`. |
 | `PORT` | no | Defaults to `8787`. |
 
-The server does not log transcript text.
+OpenRouter requests also send `X-Title: Ducktin`. The server does not log transcript text.
 
 ## Run locally
 
 ```sh
 cd debrief-server
-OPENAI_API_KEY=... npm start
+OPENROUTER_API_KEY=... npm start
 npm test
 ```
 
 ## Deploy
 
 1. Host this folder on any Node 22+ service.
-2. Set `OPENAI_API_KEY` in that host's secret store.
-3. Optionally set `DEBRIEF_SHARED_SECRET`.
+2. Set `OPENROUTER_API_KEY` in that host's secret store.
+3. Optionally set `DEBRIEF_MODEL`, `DEBRIEF_SHARED_SECRET`, or `OPENAI_API_KEY`.
 4. Point the app at the public URL with `EXPO_PUBLIC_DEBRIEF_API_URL`.
-5. If you set a shared secret, also set `EXPO_PUBLIC_DEBRIEF_SHARED_SECRET` in the EAS environment. That value is a gate, not the OpenAI key, and it will be visible in the app binary.
+5. If you set a shared secret, also set `EXPO_PUBLIC_DEBRIEF_SHARED_SECRET` in the EAS environment. That value is a gate, not a model key, and it will be visible in the app binary.
 
-Do not put `OPENAI_API_KEY` in `.env` as an `EXPO_PUBLIC_` value, in `app.json`, or in the repo.
+Do not put `OPENROUTER_API_KEY` or `OPENAI_API_KEY` in `.env` as an `EXPO_PUBLIC_` value, in `app.json`, or in the repo.

@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
-import { createOpenAiCaller, type ModelCaller } from './openai.ts';
+import { createCallerFromEnv, type ModelCaller } from './model.ts';
 import { readExtractRequest } from './validate.ts';
 
 const WINDOW_MS = 60_000;
@@ -89,13 +89,15 @@ export function createDebriefServer(callModel: ModelCaller, sharedSecret = proce
 
 const isMain = process.argv[1]?.endsWith('server.ts');
 if (isMain) {
-  const apiKey = process.env.OPENAI_API_KEY?.trim() ?? '';
-  if (!apiKey) {
-    console.error('OPENAI_API_KEY is missing');
+  let caller: ModelCaller;
+  try {
+    caller = createCallerFromEnv();
+  } catch {
+    console.error('Set OPENROUTER_API_KEY, or OPENAI_API_KEY if OpenRouter is unset');
     process.exit(1);
   }
   const port = Number(process.env.PORT ?? 8787);
-  createDebriefServer(createOpenAiCaller(apiKey)).listen(port, () => {
+  createDebriefServer(caller).listen(port, () => {
     console.log(`debrief extract listening on ${port}`);
   });
 }
