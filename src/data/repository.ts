@@ -135,7 +135,8 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       quests_completed INTEGER NOT NULL,
       last_contact_at TEXT,
       energy TEXT NOT NULL,
-      created_at TEXT NOT NULL
+      created_at TEXT NOT NULL,
+      reach_out_count INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS memories (
       id TEXT PRIMARY KEY,
@@ -208,6 +209,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   await ensureColumn(db, 'fun', 'mystery_prize', 'ALTER TABLE fun ADD COLUMN mystery_prize TEXT');
   await ensureColumn(db, 'fun', 'reward_stacks', "ALTER TABLE fun ADD COLUMN reward_stacks TEXT NOT NULL DEFAULT '{}'");
   await ensureColumn(db, 'fun', 'mystery_dry', 'ALTER TABLE fun ADD COLUMN mystery_dry INTEGER NOT NULL DEFAULT 0');
+  await ensureColumn(db, 'duckytins', 'reach_out_count', 'ALTER TABLE duckytins ADD COLUMN reach_out_count INTEGER NOT NULL DEFAULT 0');
   await db.execAsync(`
     CREATE TABLE IF NOT EXISTS draft (
       id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -322,8 +324,8 @@ export class Repository {
     const id = createId();
     const now = new Date().toISOString();
     await this.db.runAsync(
-      `INSERT INTO duckytins (id, name, group_name, hearts, quests_completed, last_contact_at, energy, created_at)
-       VALUES (?, ?, ?, 1, 0, NULL, 'Low', ?)`,
+      `INSERT INTO duckytins (id, name, group_name, hearts, quests_completed, last_contact_at, energy, created_at, reach_out_count)
+       VALUES (?, ?, ?, 1, 0, NULL, 'Low', ?, 0)`,
       id,
       name,
       groupName,
@@ -335,7 +337,8 @@ export class Repository {
   async listPeople() {
     return await this.db.getAllAsync<Duckytin>(
       `SELECT id, name, group_name as groupName, hearts, quests_completed as questsCompleted,
-              last_contact_at as lastContactAt, energy, created_at as createdAt
+              last_contact_at as lastContactAt, energy, created_at as createdAt,
+              reach_out_count as reachOutCount
        FROM duckytins ORDER BY name COLLATE NOCASE`,
     );
   }
@@ -344,7 +347,8 @@ export class Repository {
     return (
       await this.db.getFirstAsync<Duckytin>(
         `SELECT id, name, group_name as groupName, hearts, quests_completed as questsCompleted,
-                last_contact_at as lastContactAt, energy, created_at as createdAt
+                last_contact_at as lastContactAt, energy, created_at as createdAt,
+                reach_out_count as reachOutCount
          FROM duckytins WHERE id = ?`,
         id,
       ) ?? null
@@ -460,7 +464,11 @@ export class Repository {
   }
 
   private async noteContact(personId: string) {
-    await this.db.runAsync('UPDATE duckytins SET last_contact_at = ? WHERE id = ?', new Date().toISOString(), personId);
+    await this.db.runAsync(
+      'UPDATE duckytins SET last_contact_at = ?, reach_out_count = COALESCE(reach_out_count, 0) + 1 WHERE id = ?',
+      new Date().toISOString(),
+      personId,
+    );
   }
 
   async ping(personId: string) {
@@ -1014,8 +1022,8 @@ export class Repository {
       );
       for (const person of file.duckytins) {
         await this.db.runAsync(
-          `INSERT INTO duckytins (id, name, group_name, hearts, quests_completed, last_contact_at, energy, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO duckytins (id, name, group_name, hearts, quests_completed, last_contact_at, energy, created_at, reach_out_count)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           person.id,
           person.name,
           person.groupName,
@@ -1024,6 +1032,7 @@ export class Repository {
           person.lastContactAt,
           person.energy,
           person.createdAt,
+          person.reachOutCount ?? 0,
         );
       }
       for (const memory of file.memories) {
@@ -1174,6 +1183,7 @@ export class Repository {
       postcardStatusAfterSave(),
       new Date().toISOString(),
     );
+    await this.noteContact(person);
     return id;
   }
 

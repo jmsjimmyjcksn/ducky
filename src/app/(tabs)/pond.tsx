@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react';
 import { Animated, Image, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvolveLoop } from '@/components/EvolveLoop';
 import { StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
+import { duckytinStageFromReachOuts, growthStageName } from '@/companion/growth';
 import { useData } from '@/data/provider';
 import type { Duckytin } from '@/data/types';
 import { reachOutAgeLine } from '@/game/rules';
@@ -13,83 +15,85 @@ import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
 
 const pondArt = require('@/assets/redesign/backgrounds/spring.webp');
-const duckArt = require('@/assets/redesign/cutout/hatchling.png');
 
 function Walker({
   person,
   index,
-  count,
   width,
   height,
   now,
 }: {
   person: Duckytin;
   index: number;
-  count: number;
   width: number;
   height: number;
   now: number;
 }) {
   const palette = usePalette();
   const reduce = useReduceMotion();
-  const [walk] = useState(() => new Animated.Value(0));
-  const [bob] = useState(() => new Animated.Value(0));
-  const lane = count <= 1 ? 0.45 : 0.18 + (index % 4) * 0.16;
-  const startLeft = ((index * 47) % 70) / 100;
+  const [walkX] = useState(() => new Animated.Value(0));
+  const [walkY] = useState(() => new Animated.Value(0));
+  const startX = ((index * 37) % 70) / 100;
+  const startY = ((index * 53) % 62) / 100;
+  const angle = ((index * 41) % 2 === 0 ? 1 : -1) * (0.35 + (index % 3) * 0.2);
 
   useEffect(() => {
-    if (reduce || width <= 0) {
-      walk.setValue(startLeft);
+    if (reduce || width <= 0 || height <= 0) {
+      walkX.setValue(startX);
+      walkY.setValue(startY);
       return;
     }
-    const duration = 5200 + (index % 3) * 900;
-    const loop = Animated.loop(
+    const durationX = 4800 + (index % 4) * 700;
+    const durationY = 3600 + (index % 5) * 640;
+    const loopX = Animated.loop(
       Animated.sequence([
-        Animated.timing(walk, { toValue: 1, duration, useNativeDriver: true }),
-        Animated.timing(walk, { toValue: 0, duration, useNativeDriver: true }),
+        Animated.timing(walkX, { toValue: 1, duration: durationX, useNativeDriver: true }),
+        Animated.timing(walkX, { toValue: 0, duration: durationX, useNativeDriver: true }),
       ]),
     );
-    const hop = Animated.loop(
+    const loopY = Animated.loop(
       Animated.sequence([
-        Animated.timing(bob, { toValue: 1, duration: 280, useNativeDriver: true }),
-        Animated.timing(bob, { toValue: 0, duration: 280, useNativeDriver: true }),
+        Animated.timing(walkY, { toValue: 1, duration: durationY, useNativeDriver: true }),
+        Animated.timing(walkY, { toValue: 0, duration: Math.max(2400, durationY * Math.abs(angle)), useNativeDriver: true }),
       ]),
     );
-    loop.start();
-    hop.start();
+    loopX.start();
+    loopY.start();
     return () => {
-      loop.stop();
-      hop.stop();
+      loopX.stop();
+      loopY.stop();
     };
-  }, [bob, index, reduce, startLeft, walk, width]);
+  }, [angle, height, index, reduce, startX, startY, walkX, walkY, width]);
 
-  const travel = Math.max(24, width - 92);
+  const travelX = Math.max(24, width - 92);
+  const travelY = Math.max(24, height - 110);
+  const stage = duckytinStageFromReachOuts(person.reachOutCount);
   return (
     <Animated.View
       style={{
         position: 'absolute',
-        top: Math.max(8, height * lane),
+        top: 8,
         left: 8,
         width: 84,
         alignItems: 'center',
         transform: [
           {
-            translateX: walk.interpolate({
+            translateX: walkX.interpolate({
               inputRange: [0, 1],
-              outputRange: [startLeft * travel, (1 - startLeft) * travel],
+              outputRange: [startX * travelX, (1 - startX) * travelX],
             }),
           },
           {
-            translateY: bob.interpolate({
+            translateY: walkY.interpolate({
               inputRange: [0, 1],
-              outputRange: [0, -5],
+              outputRange: [startY * travelY, (1 - startY) * travelY],
             }),
           },
         ],
       }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${person.name}. ${reachOutAgeLine(person.lastContactAt, now)}`}
+        accessibilityLabel={`${person.name}. ${growthStageName(stage)}. ${reachOutAgeLine(person.lastContactAt, now)}`}
         onPress={() => router.push(`/person/${person.id}`)}
         style={{ alignItems: 'center', gap: 2 }}>
         <View
@@ -107,7 +111,7 @@ function Walker({
             {person.name.split(' ')[0]}
           </AppText>
         </View>
-        <Image accessibilityLabel={`${person.name} duckytin`} source={duckArt} style={{ width: 56, height: 56, resizeMode: 'contain' }} />
+        <EvolveLoop reachOutCount={person.reachOutCount} size={56} name={person.name} />
       </Pressable>
     </Animated.View>
   );
@@ -127,7 +131,7 @@ export default function PondScreen() {
         resizeMode="cover"
         style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%' }}
       />
-      <View style={{ flex: 1, paddingTop: insets.top + 12, paddingHorizontal: 16, paddingBottom: 156, gap: 10 }}>
+      <View style={{ flex: 1, paddingTop: insets.top + 56, paddingHorizontal: 16, paddingBottom: 156, gap: 10 }}>
         <View
           style={{
             alignSelf: 'center',
@@ -159,7 +163,6 @@ export default function PondScreen() {
                 key={person.id}
                 person={person}
                 index={index}
-                count={snapshot.people.length}
                 width={size.width}
                 height={size.height}
                 now={now}

@@ -21,7 +21,6 @@ export function HomeButton() {
   if (HOME_PATHS.has(path) || ONBOARDING.has(path) || path.startsWith('/catch')) {
     return null;
   }
-  const tabbed = path === '/pond' || path === '/ducky';
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,7 +29,7 @@ export function HomeButton() {
       style={{
         position: 'absolute',
         left: 16,
-        ...(tabbed ? { bottom: Math.max(insets.bottom, 12) + 64 } : { top: insets.top + 58 }),
+        top: insets.top + 8,
         zIndex: 20,
         minHeight: 40,
         paddingHorizontal: 16,

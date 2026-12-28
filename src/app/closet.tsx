@@ -42,7 +42,7 @@ export default function ClosetScreen() {
   const items = REWARDS.filter((item) => item.category === category);
   const slot = categorySlot(category);
   return (
-    <View style={{ flex: 1, backgroundColor: lookBackgroundColor(look.background), paddingTop: insets.top + 16 }}>
+    <View style={{ flex: 1, backgroundColor: lookBackgroundColor(look.background), paddingTop: insets.top + 56 }}>
       <View style={{ paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
         <BackButton onPress={() => router.back()} label="Back to Ducky Companion Home" />
         <FeatherPill amount={snapshot.profile.feathers} />

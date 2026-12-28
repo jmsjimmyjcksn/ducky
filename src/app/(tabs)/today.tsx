@@ -8,6 +8,7 @@ import { KEYBOARD_DONE_ID } from '@/components/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DuckyLook } from '@/components/DuckyLook';
+import { MorningNameCarousel } from '@/components/MorningNameCarousel';
 import { PostcardToggle, StickerButton, StickerCard } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
@@ -48,7 +49,11 @@ export default function TodayScreen() {
     };
   }, [repo, snapshot.people.length]);
 
-  const quiet = useMemo(() => quietMorningPeople(snapshot.people, now), [now, snapshot.people]);
+  const flock = useMemo(() => {
+    const quiet = quietMorningPeople(snapshot.people, now);
+    const rest = snapshot.people.filter((person) => !quiet.some((item) => item.id === person.id));
+    return [...quiet, ...rest];
+  }, [now, snapshot.people]);
   const reveal = useMemo(
     () =>
       chosenId
@@ -89,7 +94,7 @@ export default function TodayScreen() {
       style={{
         flex: 1,
         backgroundColor: palette.cream,
-        paddingTop: insets.top + 24,
+        paddingTop: insets.top + 56,
         paddingHorizontal: 24,
         paddingBottom: 96,
         justifyContent: 'center',
@@ -144,7 +149,7 @@ export default function TodayScreen() {
       <ScrollView
         style={{ flex: 1, backgroundColor: palette.cream }}
         contentContainerStyle={{
-          paddingTop: insets.top + 24,
+          paddingTop: insets.top + 56,
           paddingHorizontal: 24,
           paddingBottom: 120,
           gap: 16,
@@ -156,18 +161,9 @@ export default function TodayScreen() {
           Who have you not spoken to?
         </AppText>
         <AppText muted center>
-          Pick someone quiet in your pond. You can open anyone from Pond.
+          Swipe the name cards to choose any duckytin.
         </AppText>
-        {quiet.map((person) => (
-          <Pressable key={person.id} accessibilityRole="button" accessibilityLabel={`Reach out to ${person.name}`} onPress={() => choose(person.id)}>
-            <StickerCard>
-              <AppText size={20} weight="title">
-                {person.name}
-              </AppText>
-              <AppText muted>{morningGapLine(person, now)}</AppText>
-            </StickerCard>
-          </Pressable>
-        ))}
+        <MorningNameCarousel people={flock} now={now} onChoose={choose} />
         <StickerButton label="Debrief with the mic" onPress={() => router.push('/voice/record')} />
         <StickerButton label="See everyone in your pond" tone="secondary" onPress={() => router.push('/(tabs)/pond')} />
       </ScrollView>
@@ -192,8 +188,15 @@ export default function TodayScreen() {
     });
   };
 
-  return shell(
-    <>
+  return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: palette.cream }}
+      contentContainerStyle={{
+        paddingTop: insets.top + 24,
+        paddingHorizontal: 24,
+        paddingBottom: 120,
+        gap: 16,
+      }}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`Open ${reveal.person.name}`}
@@ -211,6 +214,7 @@ export default function TodayScreen() {
           <DuckyLook look={look} size={148} stage={stage} />
         </View>
       </Pressable>
+      <MorningNameCarousel people={flock} now={now} selectedId={reveal.person.id} onChoose={choose} />
       <StickerCard>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${reveal.person.name}`} onPress={() => router.push(`/person/${reveal.person.id}`)}>
           <AppText size={24} weight="title">
@@ -255,6 +259,6 @@ export default function TodayScreen() {
           Settings
         </AppText>
       </Pressable>
-    </>,
+    </ScrollView>
   );
 }

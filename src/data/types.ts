@@ -35,6 +35,7 @@ export type Duckytin = {
   lastContactAt: string | null;
   energy: string;
   createdAt: string;
+  reachOutCount: number;
 };
 
 export type LoreKind =

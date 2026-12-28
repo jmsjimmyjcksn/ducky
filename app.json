@@ -132,7 +132,8 @@
           "microphonePermission": "Ducktin uses the microphone only while you talk through a debrief, so your words can be turned into text you can review. The audio is not saved. Typing is a separate choice.",
           "speechRecognitionPermission": "Ducktin turns your spoken debrief into text so you can see what was heard. When on-device speech is available, recognition stays on this iPhone. If it is not available, Apple may turn the speech into text. Typing is a separate choice."
         }
-      ]
+      ],
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,

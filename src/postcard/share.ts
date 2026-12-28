@@ -5,6 +5,7 @@
 export const POSTCARD_LINK_HOST = null;
 
 export function postcardShareText(note: string, personName: string): string {
+  const name = personName.trim() || 'friend';
   const trimmed = note.trim();
-  return trimmed ? `A Ducky postcard for ${personName}: ${trimmed}` : `A Ducky postcard for ${personName}.`;
+  return trimmed ? `Hey ${name}, Ducky sent you a postcard: ${trimmed}` : `Hey ${name}, Ducky sent you a postcard.`;
 }

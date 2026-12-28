@@ -49,6 +49,7 @@ export type BackupPerson = {
   lastContactAt: string | null;
   energy: string;
   createdAt: string;
+  reachOutCount?: number;
 };
 
 export type BackupMemory = {
@@ -306,6 +307,7 @@ function readPeople(value: unknown): BackupPerson[] | null | 'big' {
       lastContactAt: row.lastContactAt,
       energy: row.energy,
       createdAt: row.createdAt,
+      reachOutCount: isWhole(row.reachOutCount, 0, 100_000) ? row.reachOutCount : 0,
     });
   }
   return uniqueIds(people) ? people : null;

@@ -72,7 +72,7 @@ export function Screen({
         onScrollBeginDrag={() => Keyboard.dismiss()}
         contentContainerStyle={{
           paddingHorizontal: space.screen,
-          paddingTop: insets.top + 16,
+          paddingTop: insets.top + 56,
           paddingBottom: (footer ? 16 : insets.bottom + 24) + (tabbed ? 88 : 0),
           gap: 16,
         }}>

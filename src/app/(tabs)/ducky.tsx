@@ -38,18 +38,8 @@ export default function DuckyScreen() {
         <>
           <StickerButton label="Debrief with the mic" onPress={() => router.push('/voice/record')} />
           <StickerButton label="Catch a thought." tone="secondary" onPress={() => router.push('/catch')} />
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/closet')}>
-              <AppText size={13} weight="label">
-                Dress Ducky
-              </AppText>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/mystery')}>
-              <AppText size={13} weight="label">
-                Mystery box
-              </AppText>
-            </Pressable>
-          </View>
+          <StickerButton label="Dress Ducky" tone="secondary" onPress={() => router.push('/closet')} />
+          <StickerButton label="Mystery box" tone="secondary" onPress={() => router.push('/mystery')} />
         </>
       }>
       <Pressable accessibilityRole="button" accessibilityLabel="Interact with Ducky" onPress={() => router.push('/interact')}>

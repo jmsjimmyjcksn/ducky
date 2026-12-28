@@ -48,7 +48,7 @@ export function PondStage({
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%' }}
         />
       ) : null}
-      <View style={{ flex: 1, paddingTop: insets.top + 16, paddingHorizontal: 24, paddingBottom: 88 }}>
+      <View style={{ flex: 1, paddingTop: insets.top + 56, paddingHorizontal: 24, paddingBottom: 88 }}>
         <View style={{ alignItems: 'center', gap: 8 }}>{header}</View>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>{children}</View>
         <View style={{ gap: 12, paddingBottom: 8 }}>{footer}</View>

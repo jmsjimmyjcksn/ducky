@@ -59,3 +59,23 @@ export function nextWorldChange(stage: GrowthStage): string {
 export function canWearHat(stage: GrowthStage): boolean {
   return stage !== 1;
 }
+
+/** Reach-outs that grow a pond duckytin. These count connection activity, not the person. */
+export const DUCKYTIN_STAGE_REACH_OUTS = [0, 1, 3, 6, 10] as const;
+
+export function duckytinStageFromReachOuts(reachOutCount: number | null | undefined): GrowthStage {
+  const count = Math.max(0, Math.floor(reachOutCount ?? 0));
+  if (count >= 10) {
+    return 5;
+  }
+  if (count >= 6) {
+    return 4;
+  }
+  if (count >= 3) {
+    return 3;
+  }
+  if (count >= 1) {
+    return 2;
+  }
+  return 1;
+}
