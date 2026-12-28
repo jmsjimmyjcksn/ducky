@@ -7,6 +7,7 @@ import { AppState, Keyboard, Platform, Pressable, ScrollView, TextInput, View } 
 import { KEYBOARD_DONE_ID } from '@/components/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DailyQuestCard } from '@/components/DailyQuestCard';
 import { DuckyLook } from '@/components/DuckyLook';
 import { MorningNameCarousel } from '@/components/MorningNameCarousel';
 import { PostcardToggle, StickerButton, StickerCard } from '@/components/sticker';
@@ -24,7 +25,7 @@ export default function TodayScreen() {
   const insets = useSafeAreaInsets();
   const look = useLook();
   const stage = useGrowth();
-  const { repo, snapshot } = useData();
+  const { repo, refresh, snapshot } = useData();
   const [now] = useState(() => Date.now());
   const [starter, setStarter] = useState<string | null>(null);
   const [postcardInstead, setPostcardInstead] = useState(false);
@@ -76,6 +77,21 @@ export default function TodayScreen() {
   };
 
   const draft = starter ?? reveal?.starter ?? '';
+  const dailyQuest = snapshot.quests.find((quest) => quest.status === 'open') ?? null;
+  const dailyPerson = dailyQuest ? snapshot.people.find((person) => person.id === dailyQuest.duckytinId) : null;
+  const questCard =
+    dailyQuest && dailyPerson ? (
+      <DailyQuestCard
+        quest={dailyQuest}
+        personName={dailyPerson.name}
+        onDone={() => {
+          void repo.completeQuest(dailyQuest.id).then(() => refresh());
+        }}
+        onSnooze={() => {
+          void repo.snoozeQuest(dailyQuest.id).then(() => refresh());
+        }}
+      />
+    ) : null;
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (status) => {
@@ -164,6 +180,7 @@ export default function TodayScreen() {
           Swipe the name cards to choose any duckytin.
         </AppText>
         <MorningNameCarousel people={flock} now={now} onChoose={choose} />
+        {questCard}
         <StickerButton label="Debrief with the mic" onPress={() => router.push('/voice/record')} />
         <StickerButton label="See everyone in your pond" tone="secondary" onPress={() => router.push('/(tabs)/pond')} />
       </ScrollView>
@@ -215,6 +232,7 @@ export default function TodayScreen() {
         </View>
       </Pressable>
       <MorningNameCarousel people={flock} now={now} selectedId={reveal.person.id} onChoose={choose} />
+      {questCard}
       <StickerCard>
         <Pressable accessibilityRole="button" accessibilityLabel={`Open ${reveal.person.name}`} onPress={() => router.push(`/person/${reveal.person.id}`)}>
           <AppText size={24} weight="title">

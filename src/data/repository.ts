@@ -454,6 +454,7 @@ export class Repository {
       doneCount,
       fun.questRun + 1,
     );
+    await this.grantMysteryOpen('quest');
     const unlocked = await this.evaluateRewards();
     return { ...award, chestReady: chestReady(next.done, fun.chestDay, today), unlocked };
   }
@@ -1247,7 +1248,7 @@ export class Repository {
     const profile = await this.getProfile();
     return {
       cost: MYSTERY_BOX_COST,
-      opensLeft: opensLeft(state.used, state.bonus),
+      opensLeft: opensLeft(state.used, state.bonus, isPlusPlan(profile.plan)),
       feathers: profile.feathers,
       prize: state.prize,
     };
@@ -1267,7 +1268,7 @@ export class Repository {
     const profile = await this.getProfile();
     const fun = await this.getFun();
     const state = await this.mysteryState();
-    const left = opensLeft(state.used, state.bonus);
+    const left = opensLeft(state.used, state.bonus, isPlusPlan(profile.plan));
     if (left <= 0) {
       return { ok: false as const, reason: 'out-of-opens' as const, feathers: profile.feathers, opensLeft: 0, prize: null };
     }
@@ -1309,7 +1310,7 @@ export class Repository {
       ok: true as const,
       reason: null,
       feathers: after.feathers,
-      opensLeft: opensLeft(state.used + 1, state.bonus),
+      opensLeft: opensLeft(state.used + 1, state.bonus, isPlusPlan(after.plan)),
       prize,
     };
   }

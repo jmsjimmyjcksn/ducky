@@ -12,6 +12,7 @@ import { REWARDS, rewardById, type RewardItem } from './catalog';
  */
 export const MYSTERY_BOX_COST = 50;
 export const MYSTERY_DAILY_OPENS = 1;
+export const MYSTERY_PLUS_DAILY_OPENS = 2;
 export const MYSTERY_REFRESH_HOUR = 9;
 export const MYSTERY_FEATHER_BUNDLE = 20;
 export const MYSTERY_DUPLICATE_FEATHERS = 15;
@@ -49,8 +50,12 @@ export function mysteryDayKey(date: Date): string {
   return dayKey(shifted);
 }
 
-export function opensLeft(used: number, bonus: number): number {
-  return Math.max(0, MYSTERY_DAILY_OPENS + Math.max(0, bonus) - Math.max(0, used));
+export function dailyMysteryOpens(isPlus: boolean): number {
+  return isPlus ? MYSTERY_PLUS_DAILY_OPENS : MYSTERY_DAILY_OPENS;
+}
+
+export function opensLeft(used: number, bonus: number, isPlus = false): number {
+  return Math.max(0, dailyMysteryOpens(isPlus) + Math.max(0, bonus) - Math.max(0, used));
 }
 
 export function pickMysteryKind(roll: number): MysteryKind {

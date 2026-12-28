@@ -147,7 +147,7 @@ export default function MysteryScreen() {
           </AppText>
         ) : (
           <AppText size={13} muted center>
-            One open a day. Outfit, pond, feathers, or something rare.
+            {snapshot.profile.plan === 'monthly' ? 'Plus gets 2 opens a day.' : 'One open a day.'} Outfit, pond, feathers, or something rare.
           </AppText>
         )}
       </View>

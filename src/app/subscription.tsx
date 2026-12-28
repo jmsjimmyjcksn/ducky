@@ -34,12 +34,13 @@ export default function SubscriptionScreen() {
         <SpotDots used={used} total={Math.min(limit, 8)} />
       </Card>
       <Card ink>
-        <AppText weight="label">{strings.getMore}</AppText>
-        <AppText muted>{strings.moreDetail}</AppText>
+        <AppText weight="label">{profile.plan === 'monthly' ? strings.plusBenefitsOn : strings.getMore}</AppText>
+        <AppText muted>{profile.plan === 'monthly' ? 'These stay on while Monthly is active.' : strings.moreDetail}</AppText>
         <AppText size={14}>{strings.plusPerkSpots}</AppText>
         <AppText size={14}>{strings.plusPerkCloset}</AppText>
         <AppText size={14}>{strings.plusPerkFeathers}</AppText>
         <AppText size={14}>{strings.plusPerkShields}</AppText>
+        <AppText size={14}>{strings.plusPerkMystery}</AppText>
       </Card>
       <Button
         label={strings.restore}

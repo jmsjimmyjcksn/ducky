@@ -73,7 +73,11 @@ export default function SettingsScreen() {
         {legalNote ? <AppText>{legalNote}</AppText> : null}
       </Card>
       <Card ink>
-        <Row label={strings.subscriptionSpots} value={profile.plan === 'monthly' ? strings.monthly : strings.freePlan} onPress={() => router.push('/subscription')} />
+        <Row
+          label={profile.plan === 'monthly' ? strings.plusBenefitsOn : strings.subscriptionSpots}
+          value={profile.plan === 'monthly' ? strings.monthly : strings.freePlan}
+          onPress={() => router.push('/subscription')}
+        />
         <Row
           label={strings.restore}
           onPress={() => {

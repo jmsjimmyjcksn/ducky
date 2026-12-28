@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DailyQuestCard } from '@/components/DailyQuestCard';
 import { DuckyLook } from '@/components/DuckyLook';
 import { BackButton, StickerButton, StickerCard } from '@/components/sticker';
 import { AppText } from '@/components/ui';
@@ -18,7 +19,7 @@ export default function PersonView() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { repo, snapshot } = useData();
+  const { repo, refresh, snapshot } = useData();
   const [now] = useState(() => Date.now());
   const person = id ? snapshot.people.find((item) => item.id === id) ?? null : null;
   if (!person) {
@@ -34,6 +35,7 @@ export default function PersonView() {
   const last = [...memories].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   const mind = thoughts[0] ?? last;
   const starter = starterMessage(person, snapshot.starters, snapshot.memories);
+  const openQuest = snapshot.quests.find((quest) => quest.duckytinId === person.id && quest.status === 'open') ?? null;
   const initial = person.name.trim().charAt(0).toUpperCase() || '?';
   return (
     <View
@@ -88,6 +90,18 @@ export default function PersonView() {
             {reachOutAgeLine(person.lastContactAt, now)}
           </AppText>
         </View>
+        {openQuest ? (
+          <DailyQuestCard
+            quest={openQuest}
+            personName={person.name}
+            onDone={() => {
+              void repo.completeQuest(openQuest.id).then(() => refresh());
+            }}
+            onSnooze={() => {
+              void repo.snoozeQuest(openQuest.id).then(() => refresh());
+            }}
+          />
+        ) : null}
         <StickerCard>
           <View style={{ gap: 4 }}>
             <AppText size={13} muted>

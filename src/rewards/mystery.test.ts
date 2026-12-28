@@ -20,6 +20,9 @@ test('the mystery box is a 50 Feather roll with one daily open', () => {
   assert.equal(opensLeft(0, 0), 1);
   assert.equal(opensLeft(1, 0), 0);
   assert.equal(opensLeft(1, 1), 1);
+  assert.equal(opensLeft(0, 0, true), 2);
+  assert.equal(opensLeft(1, 0, true), 1);
+  assert.equal(opensLeft(2, 0, true), 0);
 });
 
 test('the mystery day turns over at 9 AM', () => {

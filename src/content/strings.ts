@@ -153,6 +153,8 @@ export const strings = {
   plusPerkCloset: 'Talking to Ducky stays free. Plus adds spots.',
   plusPerkFeathers: '2× Feathers on quests & debriefs',
   plusPerkShields: '2 Streak Shields every month',
+  plusPerkMystery: '2 mystery box opens each day',
+  plusBenefitsOn: 'Your Plus benefits are on',
   plusBoost: '2× Plus',
   plusShields: (count: number) => `${count} Streak Shield${count === 1 ? '' : 's'}`,
   plusShieldPreview: 'Plus keeps 2 Streak Shields ready each month.',

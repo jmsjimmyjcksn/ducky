@@ -114,4 +114,5 @@ export const PLUS_PERKS = [
   'Talking to Ducky stays free. Plus adds spots.',
   '2× Feathers on quests & debriefs',
   '2 Streak Shields every month',
+  '2 mystery box opens each day',
 ] as const;

@@ -25,6 +25,9 @@ export default function SpotsScreen() {
       .then((result) => {
         refresh();
         setNote(result.message);
+        if (result.ok) {
+          router.replace('/subscription');
+        }
       })
       .finally(() => {
         setBusy(false);
@@ -104,6 +107,7 @@ export default function SpotsScreen() {
           <AppText size={14}>{strings.plusPerkCloset}</AppText>
           <AppText size={14}>{strings.plusPerkFeathers}</AppText>
           <AppText size={14}>{strings.plusPerkShields}</AppText>
+          <AppText size={14}>{strings.plusPerkMystery}</AppText>
         </View>
       </Pressable>
       <Pressable accessibilityRole="button" onPress={() => setSelected('pack')}>
