@@ -25,8 +25,7 @@ export default function SavedScreen() {
     <Screen
       footer={
         <>
-          <Button label={strings.seeQuests} onPress={() => router.replace('/(tabs)/quests')} />
-          <Button label={strings.done} tone="outline" onPress={() => router.replace('/(tabs)/pond')} />
+          <Button label={strings.done} onPress={() => router.replace('/(tabs)/today')} />
         </>
       }>
       <DuckyHop nonce={1}>

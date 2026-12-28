@@ -9,7 +9,7 @@ const MAX_PEOPLE = 200;
 const MAX_ROWS = 2000;
 const MAX_TEXT = 280;
 
-const stages = ['egg', 'hatched', 'name', 'chip', 'quest', 'notify', 'home'] as const;
+const stages = ['egg', 'hatched', 'name', 'chip', 'quest', 'catch', 'notify', 'home'] as const;
 const plans = ['free', 'monthly'] as const;
 const kinds = ['family', 'preference', 'milestone', 'birthday', 'like', 'dislike', 'pet', 'work', 'event', 'worry', 'win', 'joke', 'note'] as const;
 const statuses = ['open', 'done', 'snoozed'] as const;

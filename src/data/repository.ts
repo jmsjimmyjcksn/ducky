@@ -193,6 +193,27 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
       id INTEGER PRIMARY KEY CHECK (id = 1),
       payload TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS redesign (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      morning_person_id TEXT,
+      morning_day TEXT,
+      send_person_id TEXT,
+      send_started_at TEXT,
+      send_via_app INTEGER NOT NULL DEFAULT 0,
+      send_completed_day TEXT,
+      reply_person_id TEXT,
+      reply_note TEXT,
+      growth_stage INTEGER NOT NULL DEFAULT 3
+    );
+    INSERT OR IGNORE INTO redesign (id) VALUES (1);
+    CREATE TABLE IF NOT EXISTS postcards (
+      id TEXT PRIMARY KEY,
+      duckytin_id TEXT NOT NULL,
+      note TEXT NOT NULL,
+      stage INTEGER NOT NULL,
+      status TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
 }
 
@@ -273,7 +294,7 @@ export class Repository {
       id,
       `How are you, ${name}?`,
     );
-    await this.db.runAsync("UPDATE profile SET stage = 'quest', ring_progress = 1 WHERE id = 1");
+    await this.db.runAsync("UPDATE profile SET stage = 'catch', ring_progress = 1 WHERE id = 1");
     return id;
   }
 
@@ -1006,11 +1027,120 @@ export class Repository {
       INSERT INTO profile (id) VALUES (1);
       DELETE FROM fun;
       INSERT INTO fun (id) VALUES (1);
+      DELETE FROM postcards;
+      DELETE FROM redesign;
+      INSERT INTO redesign (id) VALUES (1);
     `);
   }
 
   async setLook(look: string) {
     await this.db.runAsync('UPDATE profile SET look = ? WHERE id = 1', look);
+  }
+
+  async getRedesign() {
+    const row = await this.db.getFirstAsync<{
+      morning_person_id: string | null;
+      morning_day: string | null;
+      send_person_id: string | null;
+      send_started_at: string | null;
+      send_via_app: number;
+      send_completed_day: string | null;
+      reply_person_id: string | null;
+      reply_note: string | null;
+      growth_stage: number;
+    }>('SELECT * FROM redesign WHERE id = 1');
+    return {
+      morningPersonId: row?.morning_person_id ?? null,
+      morningDay: row?.morning_day ?? null,
+      sendPersonId: row?.send_person_id ?? null,
+      sendStartedAt: row?.send_started_at ?? null,
+      sendViaApp: row?.send_via_app === 1,
+      sendCompletedDay: row?.send_completed_day ?? null,
+      replyPersonId: row?.reply_person_id ?? null,
+      replyNote: row?.reply_note ?? null,
+      growthStage: row?.growth_stage ?? 3,
+    };
+  }
+
+  async holdMorningPerson(personId: string, day: string) {
+    await this.db.runAsync('UPDATE redesign SET morning_person_id = ?, morning_day = ? WHERE id = 1', personId, day);
+  }
+
+  async markSendOpened(personId: string) {
+    await this.db.runAsync(
+      'UPDATE redesign SET send_person_id = ?, send_started_at = ?, send_via_app = 1 WHERE id = 1',
+      personId,
+      new Date().toISOString(),
+    );
+  }
+
+  async completeMorningSend(personId: string) {
+    const today = dayKey(new Date());
+    const state = await this.getRedesign();
+    if (state.sendCompletedDay === today && state.sendPersonId === personId) {
+      return null;
+    }
+    await this.noteContact(personId);
+    await this.touchStreak();
+    const award = await this.awardBase(featherAwards.quest);
+    await this.db.runAsync(
+      'UPDATE redesign SET send_completed_day = ?, send_person_id = ?, send_started_at = NULL, send_via_app = 0 WHERE id = 1',
+      today,
+      personId,
+    );
+    const unlocked = await this.evaluateRewards();
+    return { ...award, unlocked };
+  }
+
+  async saveThought(personId: string, text: string) {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return;
+    }
+    await this.db.runAsync(
+      `INSERT INTO memories (id, duckytin_id, kind, title, detail, source, about_date, created_at)
+       VALUES (?, ?, 'note', ?, ?, 'thought', NULL, ?)`,
+      createId(),
+      personId,
+      trimmed.slice(0, 80),
+      trimmed,
+      new Date().toISOString(),
+    );
+  }
+
+  async savePostcard(personId: string, note: string, stage: number) {
+    const id = createId();
+    await this.db.runAsync(
+      `INSERT INTO postcards (id, duckytin_id, note, stage, status, created_at)
+       VALUES (?, ?, ?, ?, 'sent', ?)`,
+      id,
+      personId,
+      note.trim(),
+      stage,
+      new Date().toISOString(),
+    );
+    return id;
+  }
+
+  async listPostcards() {
+    return await this.db.getAllAsync<{
+      id: string;
+      duckytinId: string;
+      note: string;
+      stage: number;
+      status: string;
+      createdAt: string;
+    }>(
+      `SELECT id, duckytin_id as duckytinId, note, stage, status, created_at as createdAt
+       FROM postcards ORDER BY created_at DESC`,
+    );
+  }
+
+  async unequipSlot(slot: 'hat' | 'accessory' | 'shoes' | 'wings' | 'background') {
+    const fun = await this.getFun();
+    const look = slot === 'background' ? { ...fun.equippedLook, background: 'quiet-white' } : { ...fun.equippedLook, [slot]: null };
+    await this.db.runAsync('UPDATE fun SET equipped_look = ? WHERE id = 1', JSON.stringify(look));
+    return look;
   }
 
   async memoryCount() {

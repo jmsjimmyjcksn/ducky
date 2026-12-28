@@ -103,9 +103,10 @@ export type EquippedLook = {
   background: string;
 };
 
+/** Plain Ducky. Starter items stay owned, and they are not auto-worn. */
 export const DEFAULT_LOOK: EquippedLook = {
-  hat: 'cozy-beanie',
-  accessory: 'tiny-bowtie',
+  hat: null,
+  accessory: null,
   shoes: null,
   wings: null,
   background: 'quiet-white',

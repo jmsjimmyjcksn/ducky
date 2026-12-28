@@ -1,48 +1,50 @@
 /**
- * Dec 20 redesign palette. Page canvas is the mockup grey; cards sit on white.
- * Text on yellow or tangerine is charcoal. White text is used on charcoal only.
- * Drifting stays a soft amber/tangerine signal, never red.
+ * Dec 27 color call: UI chrome, text, buttons, and icons use Ducky Yellow,
+ * Ink Brown, and Warm White. Pond and postcard scene art keep their own colors.
+ * Yellow sampled from ducky-logo-new-2026-12-23.jpg. Ink and cream follow the
+ * Dec 26 Stitch exploration named in the handoff.
+ * Text on yellow is ink. White text is not used on yellow.
  */
 export const colors = {
-  background: '#F5F6F8',
-  white: '#FFFFFF',
-  surface: '#FFFFFF',
-  canvas: '#F5F6F8',
-  cream: '#FFF6D6',
-  yellow: '#FFD447',
+  background: '#FFF9EB',
+  white: '#FFF9EB',
+  surface: '#FFF9EB',
+  canvas: '#FFF9EB',
+  cream: '#FFF9EB',
+  yellow: '#FFD563',
   yellowDeep: '#E8B82A',
-  tangerine: '#FF9E3D',
-  beak: '#FF9E3D',
-  blush: '#FFA3A3',
-  blushSoft: '#FFE8E8',
-  text: '#3F424A',
-  textSecondary: '#6B707A',
-  border: '#E2E4E9',
-  hairline: '#E2E4E9',
-  blue: '#387FF5',
-  softAmber: '#FF9E3D',
-  amberWash: '#FFF6D6',
+  tangerine: '#FFD563',
+  beak: '#FFD563',
+  blush: '#FFD563',
+  blushSoft: '#FFF9EB',
+  text: '#261710',
+  textSecondary: '#56423A',
+  border: '#261710',
+  hairline: '#56423A',
+  blue: '#261710',
+  softAmber: '#FFD563',
+  amberWash: '#FFF9EB',
 } as const;
 
 export const darkColors = {
-  background: '#1C1E24',
-  white: '#2A2D35',
-  surface: '#2A2D35',
-  canvas: '#1C1E24',
-  cream: '#3A3420',
-  yellow: '#FFD447',
+  background: '#261710',
+  white: '#261710',
+  surface: '#261710',
+  canvas: '#261710',
+  cream: '#3A2A22',
+  yellow: '#FFD563',
   yellowDeep: '#E8B82A',
-  tangerine: '#FF9E3D',
-  beak: '#FF9E3D',
-  blush: '#FFA3A3',
-  blushSoft: '#3A2A2A',
-  text: '#F5F6F8',
-  textSecondary: '#B4B8C2',
-  border: '#3A3E48',
-  hairline: '#3A3E48',
-  blue: '#387FF5',
-  softAmber: '#FF9E3D',
-  amberWash: '#3A3420',
+  tangerine: '#FFD563',
+  beak: '#FFD563',
+  blush: '#FFD563',
+  blushSoft: '#3A2A22',
+  text: '#FFF9EB',
+  textSecondary: '#E6D3C4',
+  border: '#FFD563',
+  hairline: '#56423A',
+  blue: '#FFF9EB',
+  softAmber: '#FFD563',
+  amberWash: '#3A2A22',
 } as const;
 
 export const fonts = {

@@ -111,7 +111,7 @@ export function monthlyPlusDrop(
 
 export const PLUS_PERKS = [
   '25 Flocktin spots right away (+5/mo after)',
-  'Monthly exclusive Ducky outfits & pond backgrounds',
+  'Talking to Ducky stays free. Plus adds spots.',
   '2× Feathers on quests & debriefs',
   '2 Streak Shields every month',
 ] as const;

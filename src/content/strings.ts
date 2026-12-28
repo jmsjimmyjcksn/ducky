@@ -150,7 +150,7 @@ export const strings = {
   monthly: 'Monthly',
   monthlySub: `${lexicon.monthlySlots} spots, +${lexicon.monthlyBonus} each month`,
   plusPerkSpots: `${lexicon.monthlySlots} Flocktin spots right away (+${lexicon.monthlyBonus}/mo after)`,
-  plusPerkCloset: 'Monthly exclusive Ducky outfits & pond backgrounds',
+  plusPerkCloset: 'Talking to Ducky stays free. Plus adds spots.',
   plusPerkFeathers: '2× Feathers on quests & debriefs',
   plusPerkShields: '2 Streak Shields every month',
   plusBoost: '2× Plus',

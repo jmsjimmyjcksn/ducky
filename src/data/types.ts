@@ -1,4 +1,4 @@
-export type Stage = 'egg' | 'hatched' | 'name' | 'chip' | 'quest' | 'notify' | 'home';
+export type Stage = 'egg' | 'hatched' | 'name' | 'chip' | 'quest' | 'catch' | 'notify' | 'home';
 
 export type Plan = 'free' | 'monthly';
 

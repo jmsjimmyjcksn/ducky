@@ -17,10 +17,13 @@ export default function NameScreen() {
         <Button
           label={strings.nameButton(trimmed || 'Sam')}
           onPress={() => {
-            void repo.setPending(trimmed || 'Sam', snapshot.profile.pendingGroup).then(() => repo.setStage('chip')).then(() => {
-              refresh();
-              router.replace('/chip');
-            });
+            void repo
+              .setPending(trimmed || 'Sam', snapshot.profile.pendingGroup || 'Friend')
+              .then(() => repo.createFirstPerson())
+              .then(() => {
+                refresh();
+                router.replace('/catch-onboarding');
+              });
           }}
         />
       }>
@@ -34,7 +37,9 @@ export default function NameScreen() {
           <ChoiceChip key={suggestion} label={suggestion} selected={name === suggestion} onPress={() => setName(suggestion)} />
         ))}
       </View>
-      <Ducky pose="quack" size={180} />
+      <View style={{ alignItems: 'center' }}>
+        <Ducky pose="happy" size={180} />
+      </View>
     </Screen>
   );
 }

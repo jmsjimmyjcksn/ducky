@@ -35,7 +35,7 @@ export default function FollowUpScreen() {
       router.replace(`/voice/saved?feathers=${params.feathers}&level=${params.level ?? '1'}&hatch=${params.hatch ?? '0'}`);
       return;
     }
-    router.replace(person ? `/person/${person.id}` : '/(tabs)/pond');
+    router.replace(person ? `/person/${person.id}` : '/(tabs)/today');
   };
   const save = () => {
     if (!person) {

@@ -23,20 +23,20 @@ export function chooseDailyNote(input: {
   if (input.drifting) {
     return {
       title: NOTE_SENDER,
-      body: `${input.drifting.name} is drifting. One tap opens them.`,
-      path: `/person/${input.drifting.id}`,
+      body: `${input.drifting.name} has been quiet for a while. One tap opens this morning.`,
+      path: '/(tabs)/today',
     };
   }
   if (input.questTitle) {
     return {
       title: NOTE_SENDER,
       body: input.questTitle,
-      path: '/quests',
+      path: '/(tabs)/today',
     };
   }
   return {
     title: NOTE_SENDER,
     body: input.peepBody,
-    path: '/(tabs)/pond',
+    path: '/(tabs)/today',
   };
 }

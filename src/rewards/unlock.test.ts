@@ -64,6 +64,18 @@ test('equip toggles wearables and keeps a background on', () => {
   assert.equal(look.hat, null);
 });
 
+test('an empty hat or bow stays empty instead of putting starters back on', () => {
+  const owned = starterUnlocked();
+  const bare = sanitizeLook({ hat: null, accessory: null, shoes: null, wings: null, background: 'quiet-white' }, owned);
+  assert.equal(bare.hat, null);
+  assert.equal(bare.accessory, null);
+  const worn = sanitizeLook({ hat: 'cozy-beanie', accessory: 'tiny-bowtie' }, owned);
+  assert.equal(worn.hat, 'cozy-beanie');
+  const takenOff = sanitizeLook({ ...worn, hat: null, accessory: null }, owned);
+  assert.equal(takenOff.hat, null);
+  assert.equal(takenOff.accessory, null);
+});
+
 test('quest reward progress points at the next locked quest gift', () => {
   const owned = starterUnlocked();
   const next = nextQuestReward(0, owned);

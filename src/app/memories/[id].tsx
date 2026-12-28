@@ -15,7 +15,7 @@ export default function MemoriesScreen() {
   const kinds = [...new Set(memories.map((memory) => memory.kind))];
   const [open, setOpen] = useState<LoreKind | null>(kinds[0] ?? null);
   return (
-    <Screen footer={person ? <Button label={strings.tellAbout(person.name)} onPress={() => router.push('/(tabs)/talk')} /> : undefined}>
+    <Screen footer={person ? <Button label={strings.tellAbout(person.name)} onPress={() => router.push('/voice/record')} /> : undefined}>
       <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} style={{ minHeight: 44, justifyContent: 'center' }}>
         <AppText weight="label">Back</AppText>
       </Pressable>

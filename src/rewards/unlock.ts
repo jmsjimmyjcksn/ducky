@@ -87,14 +87,21 @@ export function equipItem(look: EquippedLook, id: string, owned: string[]): Equi
 
 export function sanitizeLook(look: Partial<EquippedLook> | null | undefined, owned: string[]): EquippedLook {
   const next: EquippedLook = { ...DEFAULT_LOOK, ...look };
-  const keep = (id: string | null, fallback: string | null) => (id && owned.includes(id) ? id : fallback);
+  const keep = (id: string | null) => (id && owned.includes(id) ? id : null);
   return {
-    hat: keep(next.hat, owned.includes('cozy-beanie') ? 'cozy-beanie' : null),
-    accessory: keep(next.accessory, owned.includes('tiny-bowtie') ? 'tiny-bowtie' : null),
-    shoes: keep(next.shoes, null),
-    wings: keep(next.wings, null),
+    hat: keep(next.hat),
+    accessory: keep(next.accessory),
+    shoes: keep(next.shoes),
+    wings: keep(next.wings),
     background: owned.includes(next.background) ? next.background : 'quiet-white',
   };
+}
+
+export function unequipSlot(look: EquippedLook, slot: keyof EquippedLook): EquippedLook {
+  if (slot === 'background') {
+    return { ...look, background: 'quiet-white' };
+  }
+  return { ...look, [slot]: null };
 }
 
 export function equippedSummary(look: EquippedLook): string {

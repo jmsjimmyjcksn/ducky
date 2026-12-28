@@ -14,7 +14,7 @@ export default function ReviewScreen() {
   const draft = edited ?? snapshot.draft;
   if (!draft) {
     return (
-      <Screen footer={<Button label={strings.talkTo} onPress={() => router.replace('/(tabs)/talk')} />}>
+      <Screen footer={<Button label={strings.talkTo} onPress={() => router.replace('/voice/record')} />}>
         <AppText>{strings.noQuestsBody}</AppText>
       </Screen>
     );

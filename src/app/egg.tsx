@@ -29,7 +29,7 @@ function Egg() {
   }, [reduce, wobble]);
   const rotate = wobble.interpolate({ inputRange: [-1, 1], outputRange: ['-3deg', '3deg'] });
   return (
-    <Animated.View style={{ alignItems: 'center', marginTop: 8, transform: [{ rotate }] }}>
+    <Animated.View style={{ alignItems: 'center', alignSelf: 'center', marginTop: 8, transform: [{ rotate }] }}>
       <Ducky pose="hatching" size={280} />
     </Animated.View>
   );

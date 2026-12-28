@@ -2,10 +2,15 @@
  * Jimmy's proposed defaults. Flip a value here; the screens read this file.
  */
 
+/**
+ * Placeholder tab labels from the Dec 27 designer proposal.
+ * Jimmy has not locked Today / Catch / Ducky.
+ */
 export const TAB_LABELS = {
-  home: 'Home',
+  home: 'Today',
   quests: 'Quests',
   debrief: 'Debrief',
+  catch: 'Catch',
   ducky: 'Ducky',
   memories: 'Memories',
 } as const;

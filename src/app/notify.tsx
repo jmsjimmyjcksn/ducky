@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
-import { AppText, Button, FeatherChip, Screen } from '@/components/ui';
-import { lexicon, strings } from '@/content/strings';
+import { AppText, Button, Screen } from '@/components/ui';
+import { strings } from '@/content/strings';
 import { useData } from '@/data/provider';
 import { dailyNoteForFlock } from '@/notify/flock';
 import { applyDailyNote } from '@/notify/schedule';
@@ -24,7 +24,7 @@ export default function NotifyScreen() {
         }),
       );
       refresh();
-      router.replace('/(tabs)/pond');
+      router.replace('/(tabs)/today');
     });
   };
   return (
@@ -39,13 +39,19 @@ export default function NotifyScreen() {
           </View>
         </View>
       }>
-      <Ducky pose="quack" size={180} />
-      <FeatherChip amount={lexicon.xpQuest} />
-      <AppText weight="label">{person ? strings.saidHi(person.name) : strings.done}</AppText>
+      <View style={{ alignItems: 'center' }}>
+        <Ducky pose="happy" size={180} />
+      </View>
+      <AppText weight="label" center>
+        {person ? `${person.name} is saved.` : strings.done}
+      </AppText>
       <AppText size={28} weight="title">
         {strings.peepTitle}
       </AppText>
       <AppText muted>{strings.peepBody}</AppText>
+      <AppText center muted>
+        Tomorrow morning, Ducky will bring you this person.
+      </AppText>
     </Screen>
   );
 }

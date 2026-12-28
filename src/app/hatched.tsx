@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { View } from 'react-native';
 
 import { Ducky } from '@/components/Ducky';
 import { AppText, Button, Screen } from '@/components/ui';
@@ -26,7 +27,9 @@ export default function HatchedScreen() {
       <AppText center muted>
         {strings.hatchedBody}
       </AppText>
-      <Ducky pose="quack" size={240} />
+      <View style={{ alignItems: 'center' }}>
+        <Ducky pose="happy" size={240} />
+      </View>
     </Screen>
   );
 }

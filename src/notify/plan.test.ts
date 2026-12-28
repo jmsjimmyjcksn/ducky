@@ -18,8 +18,8 @@ test('a drifting duckytin wins over an open quest', () => {
     peepBody: 'peep',
   });
   assert.equal(note?.title, NOTE_SENDER);
-  assert.equal(note?.path, '/person/sam');
-  assert.match(note?.body ?? '', /Sam is drifting/);
+  assert.equal(note?.path, '/(tabs)/today');
+  assert.match(note?.body ?? '', /Sam has been quiet/);
   assert.equal((note?.body ?? '').toLowerCase().includes('red'), false);
 });
 
@@ -32,7 +32,7 @@ test('an open quest is the note when nobody is drifting', () => {
     peepBody: 'peep',
   });
   assert.equal(note?.body, 'Say hi');
-  assert.equal(note?.path, '/quests');
+  assert.equal(note?.path, '/(tabs)/today');
 });
 
 test('a quiet flock gets one peep', () => {
@@ -44,5 +44,5 @@ test('a quiet flock gets one peep', () => {
     peepBody: 'Ducky saved a spot for a hello.',
   });
   assert.equal(note?.body, 'Ducky saved a spot for a hello.');
-  assert.equal(note?.path, '/(tabs)/pond');
+  assert.equal(note?.path, '/(tabs)/today');
 });

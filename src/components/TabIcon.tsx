@@ -11,7 +11,7 @@ export function TabIcon({ name, selected, size = 22 }: { name: TabIconName; sele
     return (
       <Image
         accessibilityIgnoresInvertColors
-        source={require('@/assets/ducky/ducky-mascot.png')}
+        source={require('@/assets/redesign/cutout/young.png')}
         style={{ width: size + 6, height: size + 6, resizeMode: 'contain' }}
       />
     );
