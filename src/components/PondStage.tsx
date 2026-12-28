@@ -34,22 +34,10 @@ export function PondStage({
         resizeMode="cover"
         style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, width: '100%', height: '100%' }}
       />
-      <View style={{ flex: 1, paddingTop: insets.top + 12, paddingHorizontal: 20 }}>
-        <View style={{ minHeight: '22%', justifyContent: 'flex-start', gap: 8 }}>{header}</View>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
-        <View
-          style={{
-            minHeight: '20%',
-            justifyContent: 'flex-end',
-            paddingBottom: 12,
-            gap: 8,
-            backgroundColor: palette.cream,
-            marginHorizontal: -20,
-            paddingHorizontal: 20,
-            paddingTop: 12,
-          }}>
-          {footer}
-        </View>
+      <View style={{ flex: 1, paddingTop: insets.top + 16, paddingHorizontal: 24, paddingBottom: 88 }}>
+        <View style={{ alignItems: 'center', gap: 8 }}>{header}</View>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>{children}</View>
+        <View style={{ gap: 12, paddingBottom: 8 }}>{footer}</View>
       </View>
     </View>
   );

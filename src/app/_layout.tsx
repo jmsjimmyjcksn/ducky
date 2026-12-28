@@ -1,8 +1,6 @@
-import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
-import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold';
-import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold';
-import { SourceCodePro_700Bold } from '@expo-google-fonts/source-code-pro/700Bold';
+import { FragmentMono_400Regular } from '@expo-google-fonts/fragment-mono/400Regular';
+import { Fredoka_600SemiBold } from '@expo-google-fonts/fredoka/600SemiBold';
+import { VarelaRound_400Regular } from '@expo-google-fonts/varela-round/400Regular';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,7 +12,7 @@ import { useColorScheme } from 'react-native';
 import { DataProvider } from '@/data/provider';
 import { useNoteTaps } from '@/notify/listen';
 import { PaletteRoot, usePalette } from '@/theme/palette';
-import { colors, fonts } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 import { UpdateGate } from '@/update/UpdateGate';
 
 SplashScreen.preventAutoHideAsync();
@@ -56,11 +54,9 @@ function ThemedApp() {
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    [fonts.rubik]: Rubik_700Bold,
-    [fonts.rubikExtra]: Rubik_800ExtraBold,
-    [fonts.jakarta]: PlusJakartaSans_500Medium,
-    [fonts.jakartaBold]: PlusJakartaSans_700Bold,
-    [fonts.mono]: SourceCodePro_700Bold,
+    Fredoka_600SemiBold,
+    VarelaRound_400Regular,
+    FragmentMono_400Regular,
   });
 
   useEffect(() => {

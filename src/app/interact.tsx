@@ -1,30 +1,85 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { DuckyLook } from '@/components/DuckyLook';
 import { PondStage } from '@/components/PondStage';
-import { AppText, Button } from '@/components/ui';
+import { BackButton, StagePill, StickerButton } from '@/components/sticker';
+import { AppText } from '@/components/ui';
+import { currentGrowthStage } from '@/companion/growth';
 import { useLook } from '@/hooks/useLook';
+import { usePalette } from '@/theme/palette';
+import { stickerShadow } from '@/theme/tokens';
+
+const lines = {
+  pat: 'Hehe. That tickles.',
+  snack: 'Yum! Warm crumbs.',
+  play: 'Splash! Again!',
+} as const;
 
 export default function InteractScreen() {
   const look = useLook();
-  const [line, setLine] = useState('Tap Ducky.');
+  const palette = usePalette();
+  const [line, setLine] = useState<string>(lines.pat);
+  const [bounce, setBounce] = useState(false);
+  const stage = currentGrowthStage();
+  const act = (key: keyof typeof lines) => {
+    setLine(lines[key]);
+    setBounce(true);
+    setTimeout(() => setBounce(false), 140);
+  };
   return (
     <PondStage
-      header={<AppText size={28} weight="title">Ducky</AppText>}
+      header={
+        <View style={{ width: '100%' }}>
+          <BackButton onPress={() => router.back()} label="Back to Ducky Companion Home" />
+        </View>
+      }
       footer={
-        <>
-          <Button label="Pat" onPress={() => setLine('Ducky leans in.')} />
-          <Button label="Snack" tone="outline" onPress={() => setLine('Ducky nibbles, happy.')} />
-          <Button label="Play" tone="outline" onPress={() => setLine('Ducky hops.')} />
-          <Button label="Back" tone="ghost" onPress={() => router.back()} />
-        </>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <StickerButton label="Pat" onPress={() => act('pat')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <StickerButton label="Snack" onPress={() => act('snack')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <StickerButton label="Play" onPress={() => act('play')} />
+          </View>
+        </View>
       }>
-      <Pressable accessibilityRole="button" onPress={() => setLine('Ducky bounces. Hearts.')}>
-        <DuckyLook look={look} size={200} />
+      <View
+        style={{
+          borderRadius: 28,
+          borderWidth: 3,
+          borderColor: palette.border,
+          backgroundColor: palette.creamCard,
+          paddingHorizontal: 24,
+          paddingVertical: 10,
+          boxShadow: stickerShadow.card,
+        }}>
+        <AppText size={20} weight="title" center>
+          {line}
+        </AppText>
+      </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Ducky" onPress={() => act('pat')}>
+        <View
+          style={{
+            width: 176,
+            height: 176,
+            borderRadius: 88,
+            borderWidth: 3,
+            borderColor: palette.border,
+            backgroundColor: palette.cream,
+            alignItems: 'center',
+            justifyContent: 'center',
+            transform: [{ translateY: bounce ? -8 : 0 }],
+            boxShadow: stickerShadow.card,
+          }}>
+          <DuckyLook look={look} size={150} stage={stage} />
+        </View>
       </Pressable>
-      <AppText center>{line}</AppText>
+      <StagePill label={`Stage ${stage}`} />
     </PondStage>
   );
 }

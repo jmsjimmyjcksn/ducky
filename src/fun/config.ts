@@ -3,11 +3,11 @@
  */
 
 /**
- * Placeholder tab labels from the Dec 27 designer proposal.
- * Jimmy has not locked Today / Catch / Ducky.
+ * Tab labels from the Dec 28 sticker mockups: Morning and Ducky.
+ * Catch is a screen reached from Ducky home, not a tab.
  */
 export const TAB_LABELS = {
-  home: 'Today',
+  home: 'Morning',
   quests: 'Quests',
   debrief: 'Debrief',
   catch: 'Catch',

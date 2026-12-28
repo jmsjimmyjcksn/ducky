@@ -2,39 +2,53 @@ import { router, Tabs, usePathname } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TabIcon, type TabIconName } from '@/components/TabIcon';
 import { AppText } from '@/components/ui';
 import { TAB_LABELS } from '@/fun/config';
 import { usePalette } from '@/theme/palette';
+import { stickerShadow } from '@/theme/tokens';
 
 type TabItem = {
-  href: '/(tabs)/today' | '/(tabs)/catch' | '/(tabs)/ducky';
+  href: '/(tabs)/today' | '/(tabs)/ducky';
   label: string;
-  icon: TabIconName;
   match: string;
 };
 
 const tabs: TabItem[] = [
-  { href: '/(tabs)/today', label: TAB_LABELS.home, icon: 'home', match: '/today' },
-  { href: '/(tabs)/catch', label: TAB_LABELS.catch, icon: 'debrief', match: '/catch' },
-  { href: '/(tabs)/ducky', label: TAB_LABELS.ducky, icon: 'ducky', match: '/ducky' },
+  { href: '/(tabs)/today', label: TAB_LABELS.home, match: '/today' },
+  { href: '/(tabs)/ducky', label: TAB_LABELS.ducky, match: '/ducky' },
 ];
 
 function TabBar() {
   const path = usePathname();
   const insets = useSafeAreaInsets();
   const palette = usePalette();
+  if (path === '/catch' || path.startsWith('/catch/')) {
+    return null;
+  }
   return (
     <View
+      pointerEvents="box-none"
       style={{
-        backgroundColor: palette.cream,
-        borderTopWidth: 2,
-        borderTopColor: palette.text,
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        alignItems: 'center',
+        paddingBottom: Math.max(insets.bottom, 12),
         paddingTop: 8,
-        paddingBottom: Math.max(insets.bottom, 10),
-        paddingHorizontal: 8,
       }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-end' }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          padding: 6,
+          borderRadius: 999,
+          borderWidth: 3,
+          borderColor: palette.border,
+          backgroundColor: palette.creamCard,
+          boxShadow: stickerShadow.chip,
+        }}>
         {tabs.map((tab) => {
           const selected = path.includes(tab.match);
           return (
@@ -44,19 +58,18 @@ function TabBar() {
               accessibilityLabel={tab.label}
               accessibilityState={{ selected }}
               onPress={() => router.replace(tab.href)}
-              style={{ minWidth: 72, minHeight: 44, alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
-              <View
-                style={{
-                  width: 44,
-                  height: 32,
-                  borderRadius: 16,
-                  backgroundColor: selected ? palette.yellow : 'transparent',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}>
-                <TabIcon name={tab.icon} selected={selected} size={22} />
-              </View>
-              <AppText size={12} weight="label" color={selected ? palette.text : palette.textSecondary}>
+              style={{
+                minWidth: 88,
+                minHeight: 36,
+                paddingHorizontal: 18,
+                borderRadius: 999,
+                borderWidth: selected ? 2 : 0,
+                borderColor: palette.border,
+                backgroundColor: selected ? palette.yellow : 'transparent',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}>
+              <AppText size={13} weight="label" color={selected ? palette.text : palette.textSecondary}>
                 {tab.label}
               </AppText>
             </Pressable>
@@ -71,7 +84,6 @@ export default function TabsLayout() {
   return (
     <Tabs screenOptions={{ headerShown: false }} tabBar={() => <TabBar />}>
       <Tabs.Screen name="today" />
-      <Tabs.Screen name="catch" />
       <Tabs.Screen name="ducky" />
       <Tabs.Screen name="pond" options={{ href: null }} />
       <Tabs.Screen name="quests" options={{ href: null }} />

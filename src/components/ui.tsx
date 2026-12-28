@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { strings } from '@/content/strings';
 import { hapticImpact, hapticSelection } from '@/motion/useMotion';
 import { usePalette } from '@/theme/palette';
-import { colors, fonts, radius, space } from '@/theme/tokens';
+import { colors, fonts, radius, space, stickerShadow } from '@/theme/tokens';
 import { ImpactFeedbackStyle } from 'expo-haptics';
 
 export function AppText({
@@ -68,7 +68,7 @@ export function Screen({
         contentContainerStyle={{
           paddingHorizontal: space.screen,
           paddingTop: insets.top + 16,
-          paddingBottom: (footer ? 16 : insets.bottom + 24) + (tabbed ? 20 : 0),
+          paddingBottom: (footer ? 16 : insets.bottom + 24) + (tabbed ? 88 : 0),
           gap: 16,
         }}>
         {children}
@@ -80,9 +80,8 @@ export function Screen({
             paddingTop: 10,
             paddingBottom: tabbed ? 8 : insets.bottom + 12,
             gap: 8,
-            backgroundColor: palette.white,
-            borderTopWidth: 1,
-            borderTopColor: palette.border,
+            backgroundColor: palette.cream,
+            borderTopWidth: 0,
           }}>
           {footer}
         </View>
@@ -111,18 +110,20 @@ export function Button({
       }}
       style={({ pressed }) => [
         styles.button,
+        {
+          borderWidth: tone === 'ghost' ? 0 : 3,
+          borderColor: palette.border,
+          transform: [{ translateY: pressed && tone !== 'ghost' ? 3 : 0 }],
+          boxShadow: tone === 'ghost' ? undefined : pressed ? '0 1px 0 #261710' : stickerShadow.button,
+        },
         tone === 'primary' && {
           backgroundColor: palette.yellow,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         tone === 'inverse' && {
           backgroundColor: palette.text,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
         tone === 'outline' && {
-          backgroundColor: palette.white,
-          borderWidth: 1,
-          borderColor: palette.border,
+          backgroundColor: palette.creamCard,
         },
         tone === 'ghost' && {
           backgroundColor: 'transparent',
@@ -130,10 +131,10 @@ export function Button({
         },
       ]}>
       <AppText
-        size={14}
+        size={17}
         weight="label"
         center
-        color={tone === 'inverse' ? palette.white : tone === 'ghost' ? palette.textSecondary : colors.text}>
+        color={tone === 'inverse' ? palette.cream : tone === 'ghost' ? palette.textSecondary : colors.text}>
         {label}
       </AppText>
     </Pressable>
@@ -150,19 +151,17 @@ export function Card({
   accent?: boolean;
 }) {
   const palette = usePalette();
+  void ink;
   return (
     <View
       style={{
-        backgroundColor: accent ? palette.yellow : palette.white,
+        backgroundColor: accent ? palette.yellow : palette.creamCard,
         borderRadius: radius.card,
-        borderWidth: accent ? 0 : 1,
+        borderWidth: 3,
         borderColor: palette.border,
         padding: 16,
         gap: 8,
-        shadowColor: '#3F424A',
-        shadowOpacity: ink ? 0.06 : 0.04,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 2 },
+        boxShadow: stickerShadow.card,
       }}>
       {children}
     </View>
@@ -259,9 +258,9 @@ export function Field({ value, onChangeText, placeholder }: { value: string; onC
       style={{
         minHeight: 52,
         borderRadius: radius.lg,
-        borderWidth: 1,
+        borderWidth: 2.5,
         borderColor: palette.border,
-        backgroundColor: palette.white,
+        backgroundColor: palette.creamSoft,
         paddingHorizontal: 16,
         fontFamily: fonts.jakarta,
         fontSize: 16,
@@ -349,7 +348,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
-    paddingVertical: 12,
+    paddingVertical: 14,
   },
   chip: {
     minHeight: 24,

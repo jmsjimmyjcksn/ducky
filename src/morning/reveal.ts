@@ -83,6 +83,18 @@ export function gapLine(person: MorningPerson, now: number): string {
   return `It has been ${days} days since you reached out to ${firstName(person.name)}.`;
 }
 
+/** Soft morning copy from the sticker mockup. Never a countdown. */
+export function morningGapLine(person: MorningPerson, now: number): string {
+  if (!person.lastContactAt) {
+    return "It's been a little while.";
+  }
+  const days = Math.max(0, Math.floor((now - Date.parse(person.lastContactAt)) / 86_400_000));
+  if (days <= 0) {
+    return `You reached out to ${firstName(person.name)} today.`;
+  }
+  return "It's been a little while.";
+}
+
 export function starterMessage(person: MorningPerson, starters: MorningStarter[], memories: MorningMemory[]): string {
   const saved = starters.find((starter) => starter.duckytinId === person.id && starter.text.trim());
   if (saved) {

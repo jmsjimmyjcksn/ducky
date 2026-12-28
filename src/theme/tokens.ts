@@ -1,77 +1,92 @@
 /**
- * Dec 27 color call: UI chrome, text, buttons, and icons use Ducky Yellow,
- * Ink Brown, and Warm White. Pond and postcard scene art keep their own colors.
- * Yellow sampled from ducky-logo-new-2026-12-23.jpg. Ink and cream follow the
- * Dec 26 Stitch exploration named in the handoff.
+ * Front-end match for the Dec 28 sticker mockups.
+ * UI chrome stays Ducky Yellow, Ink Brown, and Warm White.
+ * Pond and postcard scene art keep their own colors.
  * Text on yellow is ink. White text is not used on yellow.
  */
 export const colors = {
   background: '#FFF9EB',
-  white: '#FFF9EB',
-  surface: '#FFF9EB',
+  white: '#FFFCF4',
+  surface: '#FFFCF4',
   canvas: '#FFF9EB',
   cream: '#FFF9EB',
-  yellow: '#FFD563',
-  yellowDeep: '#E8B82A',
-  tangerine: '#FFD563',
-  beak: '#FFD563',
-  blush: '#FFD563',
-  blushSoft: '#FFF9EB',
+  creamCard: '#FFFCF4',
+  creamSoft: '#F6F0E2',
+  yellow: '#FFD54A',
+  yellowDeep: '#EBC238',
+  yellowSoft: '#FFF0CB',
+  yellowGlow: '#FFE085',
+  tangerine: '#FFD54A',
+  beak: '#FFD54A',
+  blush: '#FFD54A',
+  blushSoft: '#FFF0CB',
   text: '#261710',
   textSecondary: '#56423A',
+  textSubtle: '#897268',
   border: '#261710',
-  hairline: '#56423A',
+  hairline: '#C0A69B',
   blue: '#261710',
-  softAmber: '#FFD563',
-  amberWash: '#FFF9EB',
+  softAmber: '#FFD54A',
+  amberWash: '#FFF0CB',
 } as const;
 
 export const darkColors = {
   background: '#261710',
-  white: '#261710',
-  surface: '#261710',
+  white: '#3A2A22',
+  surface: '#3A2A22',
   canvas: '#261710',
-  cream: '#3A2A22',
-  yellow: '#FFD563',
-  yellowDeep: '#E8B82A',
-  tangerine: '#FFD563',
-  beak: '#FFD563',
-  blush: '#FFD563',
-  blushSoft: '#3A2A22',
+  cream: '#261710',
+  creamCard: '#3A2A22',
+  creamSoft: '#4A382E',
+  yellow: '#FFD54A',
+  yellowDeep: '#EBC238',
+  yellowSoft: '#5A4630',
+  yellowGlow: '#FFE085',
+  tangerine: '#FFD54A',
+  beak: '#FFD54A',
+  blush: '#FFD54A',
+  blushSoft: '#5A4630',
   text: '#FFF9EB',
   textSecondary: '#E6D3C4',
-  border: '#FFD563',
-  hairline: '#56423A',
+  textSubtle: '#C0A69B',
+  border: '#FFD54A',
+  hairline: '#897268',
   blue: '#FFF9EB',
-  softAmber: '#FFD563',
-  amberWash: '#3A2A22',
+  softAmber: '#FFD54A',
+  amberWash: '#5A4630',
 } as const;
 
 export const fonts = {
-  rubik: 'Rubik_700Bold',
-  rubikExtra: 'Rubik_800ExtraBold',
-  jakarta: 'PlusJakartaSans_500Medium',
-  jakartaBold: 'PlusJakartaSans_700Bold',
-  mono: 'SourceCodePro_700Bold',
-  anton: 'Rubik_800ExtraBold',
-  archivoBold: 'PlusJakartaSans_700Bold',
-  inter: 'PlusJakartaSans_500Medium',
+  rubik: 'Fredoka_600SemiBold',
+  rubikExtra: 'Fredoka_600SemiBold',
+  jakarta: 'VarelaRound_400Regular',
+  jakartaBold: 'Fredoka_600SemiBold',
+  mono: 'FragmentMono_400Regular',
+  anton: 'Fredoka_600SemiBold',
+  archivoBold: 'Fredoka_600SemiBold',
+  inter: 'VarelaRound_400Regular',
 } as const;
 
 export const space = {
-  screen: 20,
+  screen: 24,
   gap: 12,
   target: 44,
-  button: 52,
+  button: 56,
 } as const;
 
 export const radius = {
-  card: 24,
+  card: 28,
   button: 999,
   chip: 999,
-  sm: 8,
-  md: 16,
-  lg: 20,
+  sm: 12,
+  md: 20,
+  lg: 24,
+} as const;
+
+export const stickerShadow = {
+  card: '0 4px 0 #261710',
+  button: '0 4px 0 #261710',
+  chip: '0 3px 0 #261710',
 } as const;
 
 export type Palette = { [Key in keyof typeof colors]: string };

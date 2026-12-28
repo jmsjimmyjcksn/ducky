@@ -1,20 +1,25 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DuckyLook } from '@/components/DuckyLook';
-import { AppText, Badge, Button, Card, Screen } from '@/components/ui';
+import { BackButton, FeatherPill, StickerButton } from '@/components/sticker';
+import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
 import { DEFAULT_LOOK, REWARD_CATEGORIES, REWARDS, categorySlot, type EquippedLook, type RewardCategory } from '@/rewards/catalog';
 import { equippedSummary } from '@/rewards/unlock';
 import { usePalette } from '@/theme/palette';
+import { stickerShadow } from '@/theme/tokens';
 
 export default function ClosetScreen() {
   const palette = usePalette();
-  const { repo, refresh, tick } = useData();
+  const insets = useSafeAreaInsets();
+  const { repo, refresh, tick, snapshot } = useData();
   const [category, setCategory] = useState<RewardCategory>('Hats');
   const [owned, setOwned] = useState<string[]>([]);
   const [look, setLook] = useState<EquippedLook>(DEFAULT_LOOK);
+  const [selected, setSelected] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     void repo.getFun().then((fun) => {
@@ -30,102 +35,142 @@ export default function ClosetScreen() {
   const items = REWARDS.filter((item) => item.category === category);
   const slot = categorySlot(category);
   return (
-    <Screen footer={<Button label="Done" onPress={() => router.back()} />}>
-      <AppText size={32} weight="display">
-        Dress Ducky
-      </AppText>
-      <Card>
-        <View style={{ alignItems: 'center', gap: 10 }}>
-          <DuckyLook look={look} size={200} />
-          <AppText size={14} muted center>
-            {equippedSummary(look)}
-          </AppText>
-        </View>
-      </Card>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {REWARD_CATEGORIES.map((item) => {
-          const selected = item === category;
-          return (
-            <Pressable
-              key={item}
-              accessibilityRole="button"
-              onPress={() => setCategory(item)}
-              style={{
-                borderRadius: 999,
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                backgroundColor: selected ? palette.yellow : palette.cream,
-                borderWidth: 2,
-                borderColor: palette.text,
-              }}>
-              <AppText size={14} weight="label">
-                {item}
-              </AppText>
-            </Pressable>
-          );
-        })}
+    <View style={{ flex: 1, backgroundColor: palette.cream, paddingTop: insets.top + 16 }}>
+      <View style={{ paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <BackButton onPress={() => router.back()} label="Back to Ducky Companion Home" />
+        <FeatherPill amount={snapshot.profile.feathers} />
       </View>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => {
-          void repo.unequipSlot(slot).then((next) => {
-            setLook(next);
-            refresh();
-          });
-        }}
-        style={{
-          borderRadius: 20,
-          borderWidth: 2,
-          borderColor: palette.text,
-          padding: 12,
-        }}>
-        <AppText weight="label">None</AppText>
-        <AppText size={12} muted>
-          Take this slot off
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 24, gap: 16, alignItems: 'center' }}>
+        <DuckyLook look={look} size={160} />
+        <AppText size={13} muted center>
+          Wearing: {equippedSummary(look)}
         </AppText>
-      </Pressable>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-        {items.map((item) => {
-          const unlocked = owned.includes(item.id);
-          const equipped = slot === 'background' ? look.background === item.id : look[slot] === item.id;
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              onPress={() => {
-                if (!unlocked) {
-                  return;
-                }
-                void repo.equipReward(item.id).then((next) => {
-                  setLook(next);
-                  refresh();
-                });
-              }}
-              style={{
-                width: '47%',
-                borderRadius: 20,
-                borderWidth: equipped ? 3 : 2,
-                borderColor: palette.text,
-                backgroundColor: equipped ? palette.yellow : palette.cream,
-                padding: 12,
-                gap: 6,
-                opacity: unlocked ? 1 : 0.7,
-                minHeight: 120,
-              }}>
-              <AppText size={22}>{unlocked ? item.glyph : '·'}</AppText>
-              <AppText size={16} weight="label">
-                {item.name}
-              </AppText>
-              {unlocked ? <Badge label={equipped ? 'Worn' : 'Owned'} tone="cream" /> : <AppText size={12} muted>Not owned yet</AppText>}
-              <AppText size={12} muted>
-                {unlocked ? (equipped ? 'Tap to take off' : 'Tap to wear') : 'Unlock counts stay as they were. New milestones are not set.'}
-              </AppText>
-            </Pressable>
-          );
-        })}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+          {REWARD_CATEGORIES.map((item) => {
+            const on = item === category;
+            return (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                onPress={() => setCategory(item)}
+                style={{
+                  borderRadius: 999,
+                  borderWidth: 2.5,
+                  borderColor: palette.border,
+                  backgroundColor: on ? palette.yellow : palette.creamCard,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                }}>
+                <AppText size={13} weight="label">
+                  {item}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+        <View style={{ width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="None"
+            onPress={() => {
+              setSelected(null);
+              void repo.unequipSlot(slot).then((next) => {
+                setLook(next);
+                refresh();
+              });
+            }}
+            style={{
+              width: '31%',
+              borderRadius: 24,
+              borderWidth: 3,
+              borderColor: palette.border,
+              backgroundColor: palette.creamCard,
+              padding: 10,
+              alignItems: 'center',
+              gap: 4,
+              minHeight: 108,
+            }}>
+            <AppText size={22}>○</AppText>
+            <AppText size={13} weight="label" center>
+              None
+            </AppText>
+            <AppText size={12} muted center>
+              Take off
+            </AppText>
+          </Pressable>
+          {items.map((item) => {
+            const unlocked = owned.includes(item.id);
+            const equipped = slot === 'background' ? look.background === item.id : look[slot] === item.id;
+            const preview = selected === item.id;
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: preview || equipped }}
+                onPress={() => setSelected(item.id)}
+                style={{
+                  width: '31%',
+                  borderRadius: 24,
+                  borderWidth: 3,
+                  borderColor: palette.border,
+                  backgroundColor: preview || equipped ? palette.yellowSoft : palette.creamCard,
+                  padding: 10,
+                  alignItems: 'center',
+                  gap: 4,
+                  minHeight: 108,
+                  boxShadow: preview || equipped ? stickerShadow.chip : undefined,
+                  opacity: unlocked ? 1 : 0.72,
+                }}>
+                {unlocked ? (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: 6,
+                      right: 6,
+                      width: 20,
+                      height: 20,
+                      borderRadius: 10,
+                      borderWidth: 2,
+                      borderColor: palette.border,
+                      backgroundColor: palette.yellow,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}>
+                    <AppText size={11} weight="label">
+                      ✓
+                    </AppText>
+                  </View>
+                ) : null}
+                <AppText size={22}>{item.glyph}</AppText>
+                <AppText size={13} weight="label" center>
+                  {item.name}
+                </AppText>
+                <AppText size={12} muted center>
+                  {unlocked ? 'Owned' : 'Not owned yet'}
+                </AppText>
+              </Pressable>
+            );
+          })}
+        </View>
+      </ScrollView>
+      <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 16 }}>
+        <StickerButton
+          label="Try it on"
+          onPress={() => {
+            if (!selected) {
+              router.back();
+              return;
+            }
+            if (!owned.includes(selected)) {
+              return;
+            }
+            void repo.equipReward(selected).then((next) => {
+              setLook(next);
+              refresh();
+            });
+          }}
+        />
       </View>
-      <Button label="Mystery box" tone="outline" onPress={() => router.push('/mystery')} />
-      <Button label="Postcard album" tone="ghost" onPress={() => router.push('/album')} />
-    </Screen>
+    </View>
   );
 }
