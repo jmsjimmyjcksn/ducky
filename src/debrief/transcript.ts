@@ -1,8 +1,37 @@
+function normalizeSpeech(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Drop a phrase that the recognizer pasted again at the end. */
+export function collapseRepeatedTranscript(text: string): string {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length < 2) {
+    return text.trim();
+  }
+  let changed = true;
+  let current = words;
+  while (changed && current.length >= 2) {
+    changed = false;
+    for (let size = Math.floor(current.length / 2); size >= 1; size -= 1) {
+      const tail = current.slice(-size).join(' ').toLowerCase();
+      const before = current.slice(-size * 2, -size).join(' ').toLowerCase();
+      if (tail && tail === before) {
+        current = current.slice(0, -size);
+        changed = true;
+        break;
+      }
+    }
+  }
+  return current.join(' ');
+}
+
 /**
  * iOS on-device recognition sends one growing hypothesis, then a final string.
- * Android continuous mode can send a new segment after each final result.
- * A restarted iPhone session starts a new hypothesis, so earlier words stay
- * in `sessionBase` and the new words are appended.
+ * A restarted session can repeat the same phrase. Keep one copy.
  */
 export function applyRecognitionResult(current: string, next: string, isFinal: boolean): string {
   const spoken = next.trim();
@@ -11,15 +40,17 @@ export function applyRecognitionResult(current: string, next: string, isFinal: b
     return soFar;
   }
   if (!soFar) {
-    return spoken;
+    return collapseRepeatedTranscript(spoken);
   }
-  if (spoken.startsWith(soFar) || soFar.startsWith(spoken) || spoken.includes(soFar)) {
-    return spoken.length >= soFar.length ? spoken : soFar;
+  const spokenKey = normalizeSpeech(spoken);
+  const soFarKey = normalizeSpeech(soFar);
+  if (spokenKey === soFarKey || spokenKey.startsWith(soFarKey) || soFarKey.startsWith(spokenKey) || spokenKey.includes(soFarKey)) {
+    return collapseRepeatedTranscript(spoken.length >= soFar.length ? spoken : soFar);
   }
   if (!isFinal) {
-    return `${soFar} ${spoken}`;
+    return collapseRepeatedTranscript(`${soFar} ${spoken}`);
   }
-  return `${soFar} ${spoken}`;
+  return collapseRepeatedTranscript(`${soFar} ${spoken}`);
 }
 
 /** Keep words from earlier recognition sessions when iPhone starts listening again. */
@@ -30,13 +61,15 @@ export function joinSessionTranscript(sessionBase: string, sessionText: string):
     return base;
   }
   if (!base) {
-    return spoken;
+    return collapseRepeatedTranscript(spoken);
   }
-  if (spoken.startsWith(base) || spoken.includes(base)) {
-    return spoken;
+  const baseKey = normalizeSpeech(base);
+  const spokenKey = normalizeSpeech(spoken);
+  if (spokenKey === baseKey || spokenKey.startsWith(baseKey) || spokenKey.includes(baseKey)) {
+    return collapseRepeatedTranscript(spoken.length >= base.length ? spoken : base);
   }
-  if (base.endsWith(spoken)) {
+  if (baseKey.endsWith(spokenKey)) {
     return base;
   }
-  return `${base} ${spoken}`;
+  return collapseRepeatedTranscript(`${base} ${spoken}`);
 }

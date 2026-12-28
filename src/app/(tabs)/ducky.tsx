@@ -35,7 +35,8 @@ export default function DuckyScreen() {
       }
       footer={
         <>
-          <StickerButton label="Catch a thought." onPress={() => router.push('/catch')} />
+          <StickerButton label="Debrief with the mic" onPress={() => router.push('/voice/record')} />
+          <StickerButton label="Catch a thought." tone="secondary" onPress={() => router.push('/catch')} />
           <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 16 }}>
             <Pressable accessibilityRole="button" onPress={() => router.push('/closet')}>
               <AppText size={13} weight="label">

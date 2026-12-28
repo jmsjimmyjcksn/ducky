@@ -9,7 +9,7 @@ import {
   speechFailureFromError,
   speechFailureMessage,
 } from '@/debrief/speech-plan';
-import { applyRecognitionResult, joinSessionTranscript } from '@/debrief/transcript';
+import { applyRecognitionResult, collapseRepeatedTranscript, joinSessionTranscript } from '@/debrief/transcript';
 
 export type { SpeechPermission, SpeechSession };
 
@@ -188,7 +188,7 @@ export async function startAppleSpeech(): Promise<SpeechSession> {
       get message() {
         return failureMessage;
       },
-      getTranscript: () => transcript.trim(),
+      getTranscript: () => collapseRepeatedTranscript(transcript),
       subscribe: (listener) => {
         listeners.add(listener);
         listener(transcript, volume);
@@ -215,7 +215,7 @@ export async function startAppleSpeech(): Promise<SpeechSession> {
         volumeSub.remove();
         errorSub.remove();
         endSub.remove();
-        return transcript.trim();
+        return collapseRepeatedTranscript(transcript);
       },
     };
   } catch {

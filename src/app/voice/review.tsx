@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 
+import { View } from 'react-native';
+
 import { DressedDucky } from '@/components/DressedDucky';
 import { AppText, Button, Card, Field, Screen } from '@/components/ui';
 import { lexicon, loreLabels, strings } from '@/content/strings';
@@ -27,6 +29,9 @@ export default function ReviewScreen() {
         <Button
           label={lexicon.saveButton}
           onPress={() => {
+            if (!draft.personId && !snapshot.people.some((person) => person.name.toLowerCase() === draft.personName.trim().toLowerCase())) {
+              return;
+            }
             void repo.saveDebrief(draft).then((award) => {
               refresh();
               const hatch = snapshot.memories.length === 0 ? '1' : '0';
@@ -76,20 +81,29 @@ export default function ReviewScreen() {
       </Card>
       <Card ink>
         <AppText size={13} muted>
-          {strings.youTalkedTo}
+          Who is this debrief about?
         </AppText>
-        <Field
-          value={draft.personName}
-          onChangeText={(personName) =>
-            setDraft({
-              ...draft,
-              personName,
-              personId: null,
-              captures: draft.captures.map((group, index) => (index === 0 ? { ...group, personName, personId: null } : group)),
-            })
-          }
-        />
-        <AppText size={13}>{draft.personId ? strings.matched : strings.newPerson}</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {snapshot.people.map((person) => (
+            <Button
+              key={person.id}
+              label={person.name}
+              tone={draft.personId === person.id ? 'primary' : 'outline'}
+              onPress={() =>
+                setDraft({
+                  ...draft,
+                  personId: person.id,
+                  personName: person.name,
+                  captures: draft.captures.map((group, index) =>
+                    index === 0 ? { ...group, personId: person.id, personName: person.name } : group,
+                  ),
+                })
+              }
+            />
+          ))}
+        </View>
+        <Button label="Add a person" tone="outline" onPress={() => router.push({ pathname: '/add', params: { from: 'debrief' } })} />
+        {!draft.personId ? <AppText size={13}>Choose a person, or add one, before saving.</AppText> : null}
       </Card>
       {groups.map((group) => (
         <Card key={group.personName}>

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -10,6 +10,7 @@ import { captureDuckytin } from '@/debrief/capture';
 
 export default function AddScreen() {
   const { repo, refresh, snapshot } = useData();
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const [name, setName] = useState('');
   const [note, setNote] = useState('');
   const [group, setGroup] = useState<string>('Friend');
@@ -42,6 +43,21 @@ export default function AddScreen() {
                 });
               }
               refresh();
+              if (from === 'debrief' && result.id) {
+                const draft = await repo.getDraft();
+                if (draft) {
+                  await repo.setDraft({
+                    ...draft,
+                    personId: result.id,
+                    personName,
+                    captures: draft.captures.map((group, index) =>
+                      index === 0 ? { ...group, personId: result.id, personName } : group,
+                    ),
+                  });
+                }
+                router.replace('/voice/review');
+                return;
+              }
               const questions = captured?.followUps ?? [];
               if (questions.length > 0 && !snapshot.profile.restMode) {
                 router.replace({ pathname: '/followup', params: { personId: result.id, q: JSON.stringify(questions) } });

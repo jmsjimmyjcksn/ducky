@@ -168,6 +168,7 @@ export default function TodayScreen() {
             </StickerCard>
           </Pressable>
         ))}
+        <StickerButton label="Debrief with the mic" onPress={() => router.push('/voice/record')} />
         <StickerButton label="See everyone in your pond" tone="secondary" onPress={() => router.push('/(tabs)/pond')} />
       </ScrollView>
     );
@@ -246,6 +247,7 @@ export default function TodayScreen() {
         </View>
         <StickerButton label="SEND" onPress={send} />
         <PostcardToggle value={postcardInstead} onValueChange={setPostcardInstead} label="Send as a Ducky postcard instead." />
+        <StickerButton label="Debrief with the mic" tone="secondary" onPress={() => router.push('/voice/record')} />
         <StickerButton label="Choose someone else" tone="secondary" onPress={() => setChosenId(null)} />
       </StickerCard>
       <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={{ alignSelf: 'center' }}>

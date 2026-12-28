@@ -81,10 +81,12 @@ export default function RecordScreen() {
         setProblem(strings.noHeardYet);
         return;
       }
-      const draft = mockExtract(
+      const extracted = mockExtract(
         heard,
         snapshot.people.map((person) => ({ id: person.id, name: person.name })),
       );
+      const only = snapshot.people.length === 1 ? snapshot.people[0] : null;
+      const draft = only && !extracted.personId ? { ...extracted, personId: only.id, personName: only.name } : extracted;
       await repo.setDraft(draft);
       refresh();
       router.replace('/voice/review');
@@ -174,6 +176,7 @@ export default function RecordScreen() {
             />
           ))}
         </View>
+        <Button label={speechOn ? 'Listening… tap to restart the mic' : 'Tap the mic to talk'} onPress={retry} />
         <AppText size={16} weight="label" center>
           {strings.noRush}
         </AppText>
