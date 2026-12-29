@@ -66,7 +66,7 @@ export default function GiftScreen() {
           <Card key={gift.id}>
             <Badge label={gift.rarity} tone="cream" />
             <AppText size={22} weight="title">
-              {gift.glyph} {gift.name}
+              {gift.name}
             </AppText>
             <AppText muted>
               {gift.category} · {unlockLabel(gift)}

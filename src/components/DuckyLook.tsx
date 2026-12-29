@@ -1,16 +1,21 @@
 import { Image, View } from 'react-native';
 
 import { canWearHat, currentGrowthStage, type GrowthStage } from '@/companion/growth';
-import { AppText } from '@/components/ui';
-import { rewardById, type EquippedLook } from '@/rewards/catalog';
+import { BACKGROUND_ART, BASE_ART, OVERLAY_ART, WORN_ART, overlayFrame } from '@/rewards/closet-art';
+import { WEAR_SLOTS, type EquippedLook } from '@/rewards/catalog';
 
-const sources: Record<GrowthStage, number> = {
-  1: require('@/assets/redesign/cutout/hatchling.png'),
-  2: require('@/assets/redesign/cutout/baby.png'),
-  3: require('@/assets/redesign/cutout/young.png'),
-  4: require('@/assets/redesign/cutout/teen.png'),
-  5: require('@/assets/redesign/cutout/adult.png'),
-};
+function wornIds(look: EquippedLook, stage: GrowthStage): string[] {
+  return WEAR_SLOTS.flatMap((slot) => {
+    const id = look[slot];
+    if (!id) {
+      return [];
+    }
+    if (slot === 'head' && !canWearHat(stage)) {
+      return [];
+    }
+    return [id];
+  });
+}
 
 export function DuckyLook({
   look,
@@ -24,45 +29,49 @@ export function DuckyLook({
   stage?: GrowthStage;
 }) {
   const growth = stage ?? currentGrowthStage();
-  const hat = canWearHat(growth) && look.hat ? rewardById(look.hat) : null;
-  const accessory = look.accessory ? rewardById(look.accessory) : null;
-  const shoes = look.shoes ? rewardById(look.shoes) : null;
-  const wings = look.wings ? rewardById(look.wings) : null;
+  const worn = wornIds(look, growth);
+  const single = growth === 3 && worn.length === 1 ? WORN_ART[worn[0]!] : null;
+  const background = BACKGROUND_ART[look.background] ?? BACKGROUND_ART['quiet-white'];
   return (
     <View
       style={{
         width: size,
         height: size,
         borderRadius: rounded ? size / 2 : 0,
-        overflow: 'visible',
+        overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
       }}>
-      <Image
-        accessibilityLabel="Ducky"
-        source={sources[growth]}
-        style={{ width: size, height: size, resizeMode: 'contain' }}
-      />
-      {hat ? (
-        <View style={{ position: 'absolute', top: size * 0.02 }}>
-          <AppText size={Math.max(16, size * 0.16)}>{hat.glyph}</AppText>
-        </View>
+      {background ? (
+        <Image source={background} style={{ position: 'absolute', width: size, height: size }} resizeMode="cover" />
       ) : null}
-      {accessory ? (
-        <View style={{ position: 'absolute', top: size * 0.42, left: size * 0.12 }}>
-          <AppText size={Math.max(14, size * 0.12)}>{accessory.glyph}</AppText>
-        </View>
-      ) : null}
-      {wings ? (
-        <View style={{ position: 'absolute', top: size * 0.46, right: size * 0.08 }}>
-          <AppText size={Math.max(14, size * 0.12)}>{wings.glyph}</AppText>
-        </View>
-      ) : null}
-      {shoes ? (
-        <View style={{ position: 'absolute', bottom: size * 0.04 }}>
-          <AppText size={Math.max(14, size * 0.12)}>{shoes.glyph}</AppText>
-        </View>
-      ) : null}
+      {single ? (
+        <Image accessibilityLabel="Ducky" source={single} style={{ width: size, height: size }} resizeMode="contain" />
+      ) : (
+        <>
+          <Image
+            accessibilityLabel="Ducky"
+            source={BASE_ART[growth]}
+            style={{ width: size, height: size }}
+            resizeMode="contain"
+          />
+          {worn.map((id) => {
+            const frame = overlayFrame(id, growth, size);
+            const source = OVERLAY_ART[id];
+            if (!frame || !source) {
+              return null;
+            }
+            return (
+              <Image
+                key={id}
+                source={source}
+                style={{ position: 'absolute', left: frame.left, top: frame.top, width: frame.width, height: frame.height }}
+                resizeMode="contain"
+              />
+            );
+          })}
+        </>
+      )}
     </View>
   );
 }

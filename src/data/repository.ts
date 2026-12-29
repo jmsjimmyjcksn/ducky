@@ -1367,7 +1367,7 @@ export class Repository {
     );
   }
 
-  async unequipSlot(slot: 'hat' | 'accessory' | 'shoes' | 'wings' | 'background') {
+  async unequipSlot(slot: keyof EquippedLook) {
     const fun = await this.getFun();
     const look = slot === 'background' ? { ...fun.equippedLook, background: 'quiet-white' } : { ...fun.equippedLook, [slot]: null };
     await this.db.runAsync('UPDATE fun SET equipped_look = ? WHERE id = 1', JSON.stringify(look));

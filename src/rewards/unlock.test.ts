@@ -4,10 +4,10 @@ import { test } from 'node:test';
 import { FEATHER_PRICE, REWARDS, STARTER_REWARD_IDS, lookBackgroundColor, rewardById, unlockLabel } from './catalog.ts';
 import { equipItem, mergeUnlocked, newlyUnlocked, sanitizeLook, starterUnlocked } from './unlock.ts';
 
-test('the closet catalog has 24 to 28 items across five categories', () => {
+test('the closet catalog has 24 to 28 items across the closet zones', () => {
   assert.ok(REWARDS.length >= 24 && REWARDS.length <= 28);
   const categories = new Set(REWARDS.map((item) => item.category));
-  assert.deepEqual([...categories].sort(), ['Accessories', 'Backgrounds', 'Hats', 'Shoes', 'Wings']);
+  assert.deepEqual([...categories].sort(), ['Backgrounds', 'Chest', 'Face', 'Feet', 'Head', 'Neck', 'Wing']);
   assert.deepEqual([...STARTER_REWARD_IDS], ['quiet-white']);
 });
 
@@ -26,13 +26,16 @@ test('buying adds the piece, and a bare look stays bare', () => {
   const owned = mergeUnlocked(starterUnlocked(), [rewardById('cozy-beanie')!]);
   assert.ok(owned.includes('cozy-beanie'));
   const bare = sanitizeLook(null, owned);
-  assert.equal(bare.hat, null);
-  assert.equal(bare.accessory, null);
+  assert.equal(bare.head, null);
+  assert.equal(bare.neck, null);
   assert.equal(bare.background, 'quiet-white');
-  assert.equal(lookBackgroundColor(bare.background), '#FFFFFF');
-  assert.equal(lookBackgroundColor('missing'), '#FFFFFF');
+  assert.equal(lookBackgroundColor(bare.background), '#FDFAF2');
+  assert.equal(lookBackgroundColor('missing'), '#FDFAF2');
   let look = equipItem(bare, 'cozy-beanie', owned);
-  assert.equal(look.hat, 'cozy-beanie');
+  assert.equal(look.head, 'cozy-beanie');
   look = equipItem(look, 'cozy-beanie', owned);
-  assert.equal(look.hat, null);
+  assert.equal(look.head, null);
+  const migrated = sanitizeLook({ hat: 'cozy-beanie', accessory: 'round-glasses' }, [...owned, 'round-glasses']);
+  assert.equal(migrated.head, 'cozy-beanie');
+  assert.equal(migrated.face, 'round-glasses');
 });

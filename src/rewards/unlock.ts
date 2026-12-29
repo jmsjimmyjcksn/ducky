@@ -87,15 +87,49 @@ export function equipItem(look: EquippedLook, id: string, owned: string[]): Equi
   return { ...look, [slot]: id };
 }
 
-export function sanitizeLook(look: Partial<EquippedLook> | null | undefined, owned: string[]): EquippedLook {
-  const next: EquippedLook = { ...DEFAULT_LOOK, ...look };
+type LegacyLook = Partial<EquippedLook> & {
+  hat?: string | null;
+  accessory?: string | null;
+  shoes?: string | null;
+  wings?: string | null;
+};
+
+function slotForLegacyAccessory(id: string | null | undefined): keyof EquippedLook | null {
+  if (!id) {
+    return null;
+  }
+  const item = rewardById(id);
+  if (!item || item.category === 'Backgrounds') {
+    return null;
+  }
+  return categorySlot(item.category);
+}
+
+export function sanitizeLook(look: LegacyLook | null | undefined, owned: string[]): EquippedLook {
+  const source = look ?? {};
+  const migrated: EquippedLook = {
+    ...DEFAULT_LOOK,
+    head: source.head ?? source.hat ?? null,
+    neck: source.neck ?? null,
+    face: source.face ?? null,
+    chest: source.chest ?? null,
+    feet: source.feet ?? source.shoes ?? null,
+    wing: source.wing ?? source.wings ?? null,
+    background: source.background ?? DEFAULT_LOOK.background,
+  };
+  const legacySlot = slotForLegacyAccessory(source.accessory);
+  if (legacySlot && legacySlot !== 'background' && !migrated[legacySlot]) {
+    migrated[legacySlot] = source.accessory ?? null;
+  }
   const keep = (id: string | null) => (id && owned.includes(id) ? id : null);
   return {
-    hat: keep(next.hat),
-    accessory: keep(next.accessory),
-    shoes: keep(next.shoes),
-    wings: keep(next.wings),
-    background: owned.includes(next.background) ? next.background : 'quiet-white',
+    head: keep(migrated.head),
+    neck: keep(migrated.neck),
+    face: keep(migrated.face),
+    chest: keep(migrated.chest),
+    feet: keep(migrated.feet),
+    wing: keep(migrated.wing),
+    background: owned.includes(migrated.background) ? migrated.background : 'quiet-white',
   };
 }
 
@@ -107,7 +141,7 @@ export function unequipSlot(look: EquippedLook, slot: keyof EquippedLook): Equip
 }
 
 export function equippedSummary(look: EquippedLook): string {
-  const names = [look.hat, look.accessory, look.shoes, look.wings, look.background]
+  const names = [look.head, look.neck, look.face, look.chest, look.feet, look.wing, look.background]
     .map((id) => (id ? rewardById(id)?.name : null))
     .filter((name): name is string => Boolean(name));
   return names.length > 0 ? names.join(' · ') : 'Just Ducky';

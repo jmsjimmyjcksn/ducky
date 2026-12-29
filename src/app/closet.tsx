@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DuckyLook } from '@/components/DuckyLook';
@@ -8,6 +8,7 @@ import { BackButton, FeatherPill, StickerButton } from '@/components/sticker';
 import { AppText } from '@/components/ui';
 import { useData } from '@/data/provider';
 import { DEFAULT_LOOK, REWARD_CATEGORIES, REWARDS, categorySlot, lookBackgroundColor, unlockLabel, type EquippedLook, type RewardCategory } from '@/rewards/catalog';
+import { THUMB_ART } from '@/rewards/closet-art';
 import { equippedSummary } from '@/rewards/unlock';
 import { usePalette } from '@/theme/palette';
 import { stickerShadow } from '@/theme/tokens';
@@ -16,7 +17,7 @@ export default function ClosetScreen() {
   const palette = usePalette();
   const insets = useSafeAreaInsets();
   const { repo, refresh, tick, snapshot } = useData();
-  const [category, setCategory] = useState<RewardCategory>('Hats');
+  const [category, setCategory] = useState<RewardCategory>('Head');
   const [owned, setOwned] = useState<string[]>([]);
   const [stacks, setStacks] = useState<Record<string, number>>({});
   const [look, setLook] = useState<EquippedLook>(DEFAULT_LOOK);
@@ -58,8 +59,9 @@ export default function ClosetScreen() {
             backgroundColor: lookBackgroundColor(look.background),
             alignItems: 'center',
             justifyContent: 'center',
+            overflow: 'visible',
           }}>
-          <DuckyLook look={look} size={160} />
+          <DuckyLook look={look} size={176} />
         </View>
         <AppText size={13} muted center>
           Wearing: {equippedSummary(look)}
@@ -119,7 +121,7 @@ export default function ClosetScreen() {
           </Pressable>
           {items.map((item) => {
             const unlocked = owned.includes(item.id);
-            const equipped = slot === 'background' ? look.background === item.id : look[slot] === item.id;
+            const equipped = look[slot] === item.id;
             const preview = selected === item.id;
             return (
               <Pressable
@@ -160,7 +162,9 @@ export default function ClosetScreen() {
                     </AppText>
                   </View>
                 ) : null}
-                <AppText size={22}>{item.glyph}</AppText>
+                {THUMB_ART[item.id] ? (
+                  <Image source={THUMB_ART[item.id]} style={{ width: 52, height: 52 }} resizeMode="contain" />
+                ) : null}
                 <AppText size={13} weight="label" center>
                   {item.name}
                 </AppText>
