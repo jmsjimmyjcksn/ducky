@@ -23,7 +23,7 @@ The response is:
 - `quests`: concrete follow-ups the user can choose to do
 - `followUps`: up to three short questions
 
-`GET /health` returns `{ "ok": true }`.
+`GET /health` returns `{ "ok": true, "modelConfigured": true }` when a model key is present. If the key is missing, health still responds and `POST /v1/debrief/extract` returns `{ "error": "model_unconfigured" }` instead of crashing.
 
 ## Environment
 
@@ -48,10 +48,11 @@ npm test
 
 ## Deploy
 
-1. Host this folder on any Node 22+ service.
-2. Set `OPENROUTER_API_KEY` in that host's secret store.
-3. Optionally set `DEBRIEF_MODEL`, `DEBRIEF_SHARED_SECRET`, or `OPENAI_API_KEY`.
-4. Point the app at the public URL with `EXPO_PUBLIC_DEBRIEF_API_URL`.
-5. If you set a shared secret, also set `EXPO_PUBLIC_DEBRIEF_SHARED_SECRET` in the EAS environment. That value is a gate, not a model key, and it will be visible in the app binary.
+1. Host this folder on any Node 22+ service, including Grok Build. The start command is `npm start`, and the process listens on `PORT`.
+2. Set `OPENROUTER_API_KEY` in that host's secret store. On Grok Build, add it under Apps > App Secrets. Do not put the key in git.
+3. `DEBRIEF_MODEL` defaults to `openai/gpt-4o-mini`. `DEBRIEF_HTTP_REFERER` defaults to `https://ducktin-legal.apps.grok.bot`.
+4. Optionally set `DEBRIEF_SHARED_SECRET` or `OPENAI_API_KEY`.
+5. Point the app at the public URL with `EXPO_PUBLIC_DEBRIEF_API_URL`.
+6. If you set a shared secret, also set `EXPO_PUBLIC_DEBRIEF_SHARED_SECRET` in the EAS environment. That value is a gate, not a model key, and it will be visible in the app binary.
 
 Do not put `OPENROUTER_API_KEY` or `OPENAI_API_KEY` in `.env` as an `EXPO_PUBLIC_` value, in `app.json`, or in the repo.

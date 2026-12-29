@@ -108,6 +108,38 @@ test('a model without structured output is validated server-side and rejected wh
   );
 });
 
+test('health stays up and extract returns a clean error when no model key is set', async () => {
+  const previousOpenRouter = process.env.OPENROUTER_API_KEY;
+  const previousOpenAi = process.env.OPENAI_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
+  delete process.env.OPENAI_API_KEY;
+  const server = createDebriefServer(async (request) => createCallerFromEnv()(request));
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  const health = await fetch(`http://127.0.0.1:${port}/health`);
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { ok: true, modelConfigured: false });
+  const extract = await fetch(`http://127.0.0.1:${port}/v1/debrief/extract`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ transcript: 'Sam loves oat milk.', selectedPersonName: 'Sam', pondNames: ['Sam'] }),
+  });
+  assert.equal(extract.status, 503);
+  assert.deepEqual(await extract.json(), { error: 'model_unconfigured' });
+  await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  if (previousOpenRouter === undefined) {
+    delete process.env.OPENROUTER_API_KEY;
+  } else {
+    process.env.OPENROUTER_API_KEY = previousOpenRouter;
+  }
+  if (previousOpenAi === undefined) {
+    delete process.env.OPENAI_API_KEY;
+  } else {
+    process.env.OPENAI_API_KEY = previousOpenAi;
+  }
+});
+
 test('the extract endpoint rejects a bad body and returns a mocked model draft', async () => {
   const server = createDebriefServer(async () => ({
     personName: 'Sam',

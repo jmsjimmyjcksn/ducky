@@ -31,8 +31,21 @@ function allow(req: IncomingMessage): boolean {
 }
 
 function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, { 'Content-Type': 'application/json' });
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  });
   res.end(JSON.stringify(body));
+}
+
+function pathOf(req: IncomingMessage): string {
+  return (req.url ?? '/').split('?')[0] ?? '/';
+}
+
+function modelConfigured(): boolean {
+  return Boolean(process.env.OPENROUTER_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim());
 }
 
 async function readBody(req: IncomingMessage): Promise<string> {
@@ -49,20 +62,31 @@ async function readBody(req: IncomingMessage): Promise<string> {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-export function createDebriefServer(callModel: ModelCaller, sharedSecret = process.env.DEBRIEF_SHARED_SECRET ?? '') {
+export function createDebriefServer(callModel: ModelCaller, sharedSecret?: string) {
   return createServer((req, res) => {
     void (async () => {
-      if (req.method === 'GET' && req.url === '/health') {
-        send(res, 200, { ok: true });
+      const path = pathOf(req);
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, {
+          'Access-Control-Allow-Origin': '*',
+          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        });
+        res.end();
         return;
       }
-      if (req.method !== 'POST' || req.url !== '/v1/debrief/extract') {
+      if (req.method === 'GET' && (path === '/health' || path === '/')) {
+        send(res, 200, { ok: true, modelConfigured: modelConfigured() });
+        return;
+      }
+      if (req.method !== 'POST' || path !== '/v1/debrief/extract') {
         send(res, 404, { error: 'not_found' });
         return;
       }
-      if (sharedSecret) {
+      const secret = sharedSecret ?? process.env.DEBRIEF_SHARED_SECRET ?? '';
+      if (secret) {
         const header = req.headers.authorization ?? '';
-        if (header !== `Bearer ${sharedSecret}`) {
+        if (header !== `Bearer ${secret}`) {
           send(res, 401, { error: 'unauthorized' });
           return;
         }
@@ -80,24 +104,24 @@ export function createDebriefServer(callModel: ModelCaller, sharedSecret = proce
         }
         const result = await callModel(parsed);
         send(res, 200, result);
-      } catch {
-        send(res, 502, { error: 'extract_failed' });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : '';
+        send(res, message === 'missing_api_key' ? 503 : 502, {
+          error: message === 'missing_api_key' ? 'model_unconfigured' : 'extract_failed',
+        });
       }
     })();
   });
 }
 
+async function callFromEnv(request: Parameters<ModelCaller>[0]) {
+  return createCallerFromEnv()(request);
+}
+
 const isMain = process.argv[1]?.endsWith('server.ts');
 if (isMain) {
-  let caller: ModelCaller;
-  try {
-    caller = createCallerFromEnv();
-  } catch {
-    console.error('Set OPENROUTER_API_KEY, or OPENAI_API_KEY if OpenRouter is unset');
-    process.exit(1);
-  }
   const port = Number(process.env.PORT ?? 8787);
-  createDebriefServer(caller).listen(port, () => {
+  createDebriefServer(callFromEnv).listen(port, '0.0.0.0', () => {
     console.log(`debrief extract listening on ${port}`);
   });
 }
