@@ -85,6 +85,7 @@ async function readBody(req: IncomingMessage): Promise<string> {
 export function createDebriefServer(callModel: ModelCaller, sharedSecret?: string) {
   return createServer((req, res) => {
     void (async () => {
+      try {
       const path = pathOf(req);
       if (req.method === 'GET' && (path === '/health' || path === '/')) {
         send(res, 200, { ok: true, modelConfigured: modelConfigured() });
@@ -122,6 +123,11 @@ export function createDebriefServer(callModel: ModelCaller, sharedSecret?: strin
           error: message === 'missing_api_key' ? 'model_unconfigured' : 'extract_failed',
         });
       }
+      } catch {
+        if (!res.headersSent) {
+          send(res, 500, { error: 'extract_failed' });
+        }
+      }
     })();
   });
 }
@@ -130,10 +136,14 @@ async function callFromEnv(request: Parameters<ModelCaller>[0]) {
   return createCallerFromEnv()(request);
 }
 
-const isMain = process.argv[1]?.endsWith('server.ts');
+const server = createDebriefServer(callFromEnv);
+export default server;
+
+const entry = process.argv[1] ?? '';
+const isMain = entry.endsWith('server.ts') || entry.endsWith('server.js');
 if (isMain) {
   const port = Number(process.env.PORT ?? 8787);
-  createDebriefServer(callFromEnv).listen(port, '0.0.0.0', () => {
+  server.listen(port, '0.0.0.0', () => {
     console.log(`debrief extract listening on ${port}`);
   });
 }

@@ -7,8 +7,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "build": "node --experimental-strip-types --check src/server.ts",
-    "start": "node --experimental-strip-types src/server.ts",
+    "build": "npx --yes esbuild src/server.ts --bundle --platform=node --format=esm --outfile=server.js",
+    "start": "node server.js",
     "test": "node --experimental-strip-types --test src/extract.test.ts"
   }
 }
