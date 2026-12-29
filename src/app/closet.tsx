@@ -48,20 +48,22 @@ export default function ClosetScreen() {
         <BackButton onPress={() => router.back()} label="Back to Ducky Companion Home" />
         <FeatherPill amount={snapshot.profile.feathers} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 24, gap: 16, alignItems: 'center' }}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 36, gap: 16, alignItems: 'center' }}>
         <View
           style={{
-            width: 196,
-            height: 196,
-            borderRadius: 98,
+            width: 220,
+            height: 220,
+            borderRadius: 110,
             borderWidth: 3,
             borderColor: palette.border,
             backgroundColor: lookBackgroundColor(look.background),
             alignItems: 'center',
             justifyContent: 'center',
-            overflow: 'visible',
+            overflow: 'hidden',
           }}>
-          <DuckyLook look={look} size={176} />
+          <DuckyLook look={look} size={164} />
         </View>
         <AppText size={13} muted center>
           Wearing: {equippedSummary(look)}
@@ -176,7 +178,7 @@ export default function ClosetScreen() {
           })}
         </View>
       </ScrollView>
-      <View style={{ paddingHorizontal: 24, paddingBottom: insets.bottom + 72, gap: 8 }}>
+      <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: insets.bottom + 16, gap: 8 }}>
         {note ? (
           <AppText size={13} muted center>
             {note}

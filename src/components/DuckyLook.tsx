@@ -38,7 +38,7 @@ export function DuckyLook({
         width: size,
         height: size,
         borderRadius: rounded ? size / 2 : 0,
-        overflow: 'hidden',
+        overflow: rounded ? 'hidden' : 'visible',
         alignItems: 'center',
         justifyContent: 'center',
       }}>
