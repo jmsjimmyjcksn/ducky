@@ -43,13 +43,23 @@ export default function ClosetScreen() {
   const items = REWARDS.filter((item) => item.category === category);
   const slot = categorySlot(category);
   return (
-    <View style={{ flex: 1, backgroundColor: lookBackgroundColor(look.background), paddingTop: insets.top + 56 }}>
-      <View style={{ paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+    <View style={{ flex: 1, backgroundColor: lookBackgroundColor(look.background) }}>
+      <View
+        style={{
+          paddingTop: insets.top + 56,
+          paddingHorizontal: 24,
+          paddingBottom: 8,
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          backgroundColor: palette.background,
+          zIndex: 2,
+        }}>
         <BackButton onPress={() => router.back()} label="Back to Ducky Companion Home" />
         <FeatherPill amount={snapshot.profile.feathers} />
       </View>
       <ScrollView
-        style={{ flex: 1 }}
+        style={{ flex: 1, overflow: 'hidden' }}
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 36, gap: 16, alignItems: 'center' }}>
         <View
           style={{
