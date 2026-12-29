@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 
 import { createCallerFromEnv, type ModelCaller } from './model.ts';
@@ -5,19 +6,34 @@ import { readExtractRequest } from './validate.ts';
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 30;
+const MAX_TRACKED_CLIENTS = 2_000;
 const hits = new Map<string, { count: number; resetAt: number }>();
 
 function clientKey(req: IncomingMessage): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    return forwarded.split(',')[0]!.trim();
-  }
   return req.socket.remoteAddress ?? 'unknown';
+}
+
+function pruneHits(now: number) {
+  if (hits.size < MAX_TRACKED_CLIENTS) {
+    return;
+  }
+  for (const [key, value] of hits) {
+    if (value.resetAt <= now) {
+      hits.delete(key);
+    }
+  }
+  if (hits.size >= MAX_TRACKED_CLIENTS) {
+    const oldest = hits.keys().next().value;
+    if (oldest) {
+      hits.delete(oldest);
+    }
+  }
 }
 
 function allow(req: IncomingMessage): boolean {
   const key = clientKey(req);
   const now = Date.now();
+  pruneHits(now);
   const current = hits.get(key);
   if (!current || current.resetAt <= now) {
     hits.set(key, { count: 1, resetAt: now + WINDOW_MS });
@@ -31,12 +47,7 @@ function allow(req: IncomingMessage): boolean {
 }
 
 function send(res: ServerResponse, status: number, body: unknown) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  });
+  res.writeHead(status, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(body));
 }
 
@@ -46,6 +57,15 @@ function pathOf(req: IncomingMessage): string {
 
 function modelConfigured(): boolean {
   return Boolean(process.env.OPENROUTER_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim());
+}
+
+function secretsMatch(header: string, secret: string): boolean {
+  const expected = Buffer.from(`Bearer ${secret}`);
+  const actual = Buffer.from(header);
+  if (actual.length !== expected.length) {
+    return false;
+  }
+  return timingSafeEqual(actual, expected);
 }
 
 async function readBody(req: IncomingMessage): Promise<string> {
@@ -66,15 +86,6 @@ export function createDebriefServer(callModel: ModelCaller, sharedSecret?: strin
   return createServer((req, res) => {
     void (async () => {
       const path = pathOf(req);
-      if (req.method === 'OPTIONS') {
-        res.writeHead(204, {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        });
-        res.end();
-        return;
-      }
       if (req.method === 'GET' && (path === '/health' || path === '/')) {
         send(res, 200, { ok: true, modelConfigured: modelConfigured() });
         return;
@@ -83,13 +94,14 @@ export function createDebriefServer(callModel: ModelCaller, sharedSecret?: strin
         send(res, 404, { error: 'not_found' });
         return;
       }
-      const secret = sharedSecret ?? process.env.DEBRIEF_SHARED_SECRET ?? '';
-      if (secret) {
-        const header = req.headers.authorization ?? '';
-        if (header !== `Bearer ${secret}`) {
-          send(res, 401, { error: 'unauthorized' });
-          return;
-        }
+      const secret = (sharedSecret ?? process.env.DEBRIEF_SHARED_SECRET ?? '').trim();
+      if (!secret) {
+        send(res, 503, { error: 'secret_unconfigured' });
+        return;
+      }
+      if (!secretsMatch(req.headers.authorization ?? '', secret)) {
+        send(res, 401, { error: 'unauthorized' });
+        return;
       }
       if (!allow(req)) {
         send(res, 429, { error: 'rate_limited' });
